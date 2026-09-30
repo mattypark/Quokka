@@ -21,17 +21,22 @@ struct CircleButton: View {
 }
 
 /// The circle without the button, for use inside a `Menu`, `ShareLink` or `NavigationLink`.
+///
+/// `ink` fills it black -- the one action on a screen that sends something out of Quokka.
 struct CircleGlyph: View {
     let icon: String
     var onSky = false
+    var ink = false
 
     var body: some View {
         Image(systemName: icon)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(onSky ? Label.onSky : Label.primary)
+            .foregroundStyle(onSky || ink ? Label.onSky : Label.primary)
             .frame(width: Control.circle, height: Control.circle)
             .background {
-                if onSky {
+                if ink {
+                    Circle().fill(Surface.inverse)
+                } else if onSky {
                     Circle().fill(Sky.glass).overlay(Circle().stroke(Sky.glassStroke, lineWidth: Stroke.thin))
                 } else {
                     Circle().fill(Surface.control)
@@ -279,6 +284,49 @@ struct UnderlineTabs<Value: Hashable>: View {
         .background(alignment: .bottom) {
             Rectangle().fill(Surface.hairline).frame(height: Stroke.thin)
         }
+    }
+}
+
+/// Two or three choices in a grey pill, the chosen one lifted onto white -- an idea's
+/// Note / Inspiration switch.
+struct PillSwitch<Value: Hashable>: View {
+    let options: [(value: Value, title: String)]
+    @Binding var selection: Value
+
+    @Namespace private var lift
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                let active = selection == option.value
+                Button {
+                    guard !active else { return }
+                    withAnimation(Motion.respecting(.spring(response: 0.3, dampingFraction: 0.88))) {
+                        selection = option.value
+                    }
+                    Haptics.shared.tick()
+                } label: {
+                    Text(option.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(active ? Label.primary : Label.secondary)
+                        .padding(.horizontal, Space.roomy)
+                        .frame(height: 34)
+                        .background {
+                            if active {
+                                Capsule()
+                                    .fill(Surface.raised)
+                                    .shadow(color: .black.opacity(0.08), radius: 4, y: 1)
+                                    .matchedGeometryEffect(id: "lift", in: lift)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(active ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .padding(3)
+        .background(Surface.field, in: Capsule())
     }
 }
 
