@@ -24,7 +24,8 @@ struct StudioView: View {
         if UserDefaults.standard.string(forKey: "quokkaPane") == "ideas" { return .ideas }
         if UserDefaults.standard.string(forKey: "quokkaPane") == "creators" { return .creators }
         if UserDefaults.standard.string(forKey: "quokkaPane") == "playlists" { return .playlists }
-        if UserDefaults.standard.string(forKey: "quokkaScreen") == "playlist" { return .playlists }
+        // An idea is reached through its playlist, so both deep links start on Playlists.
+        if ["playlist", "idea"].contains(UserDefaults.standard.string(forKey: "quokkaScreen")) { return .playlists }
         #endif
         return .forYou
     }
