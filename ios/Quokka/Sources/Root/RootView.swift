@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import QuokkaDesign
 
 struct RootView: View {
@@ -14,16 +15,15 @@ struct RootView: View {
     @State private var studioPath = NavigationPath()
     @State private var showingSettings = false
     @State private var scrollToTop: [TabBar.Tab: Int] = [:]
-    /// How much of the screen the liquid sky covers during a change to or from Home.
+    /// A picture of the screen as it was, laid over a change to or from Home while the liquid
+    /// carries it off. Nil when nothing is changing.
+    @State private var cover: UIImage?
+    /// Where the liquid's edge is, 0 to 1 down the screen.
     @State private var skyLevel: CGFloat = 0
+    /// Whether the picture sits below the edge -- Home pouring down over it -- rather than
+    /// above it, draining off the top.
+    @State private var coverBelow = false
     @State private var pouring = false
-    /// Whether the liquid sky is drawn above Home's stack -- a page opening from Home or coming
-    /// back to it -- rather than beneath Home, for a change of tab.
-    @State private var skyAbove = false
-    @State private var skyOpacity: Double = 1
-    /// Whether the sky swallows touches. It does while it covers a page that is about to be
-    /// swapped, so a tap cannot push something the swap would then pop.
-    @State private var holdsTouches = false
 
     /// Whether onboarding should be skipped for this launch.
     ///
@@ -81,10 +81,7 @@ struct RootView: View {
     /// The bar steps aside on a pushed screen. An item page ends in its own Save pill and a
     /// playlist in its own action pill -- Cosmos shows one floating control at a time.
     private var showsTabBar: Bool {
-        // Gone for the whole of a page opening from Home or coming back to it; it returns
-        // with Home's words.
-        if pouring && skyAbove { return false }
-        return switch tab {
+        switch tab {
         case .home: homePath.isEmpty
         case .library: libraryPath.isEmpty
         case .studio: studioPath.isEmpty
@@ -95,11 +92,6 @@ struct RootView: View {
         ZStack(alignment: .bottom) {
             // All three stay alive, so a tab comes back exactly as it was left -- scroll
             // position, pushed screen and all.
-            // Home is on top, and the liquid sky sits between it and the other two -- so when
-            // Home's words fade, what is left on screen is its own sky, which then drains off
-            // the top to show the page underneath. Coming back, the sky pours down over the page
-            // first and Home's words arrive on it. Opening a page from Home uses the same sky
-            // drawn above Home's stack instead, so it can drain off the page pushed beneath it.
             ZStack {
                 page(.library) {
                     LibraryView(path: $libraryPath, scrollToTop: scrollToTop[.library, default: 0]) {
@@ -109,7 +101,6 @@ struct RootView: View {
                 page(.studio) {
                     StudioView(path: $studioPath, scrollToTop: scrollToTop[.studio, default: 0])
                 }
-                if pouring, !skyAbove { liquidSky }
                 page(.home) {
                     HomeView(
                         path: $homePath,
@@ -119,7 +110,6 @@ struct RootView: View {
                         onLibrary: { select(.library) })
                     .environment(\.skyPassage, SkyPassage(open: openFromHome, back: backToHome))
                 }
-                if pouring, skyAbove { liquidSky }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -128,20 +118,18 @@ struct RootView: View {
                     .padding(.bottom, Space.snug)
                     .transition(.opacity.combined(with: .offset(y: 12)))
             }
+
+            if let cover {
+                Image(uiImage: cover)
+                    .resizable()
+                    .ignoresSafeArea()
+                    .mask(LiquidLevel(level: skyLevel, fillsBelow: coverBelow).ignoresSafeArea())
+                    .accessibilityHidden(true)
+            }
         }
         .animation(Motion.respecting(.easeOut(duration: 0.2)), value: showsTabBar)
         .sheet(isPresented: $importing) { ImportView() }
         .sheet(isPresented: $showingSettings) { SettingsView() }
-    }
-
-    /// Home's sky as a liquid, filled to `skyLevel`.
-    private var liquidSky: some View {
-        SkyBackground(showsSun: true)
-            .ignoresSafeArea()
-            .mask(LiquidLevel(level: skyLevel).ignoresSafeArea())
-            .opacity(skyOpacity)
-            .allowsHitTesting(holdsTouches)
-            .accessibilityHidden(true)
     }
 
     private func page(_ which: TabBar.Tab, @ViewBuilder _ view: () -> some View) -> some View {
@@ -151,41 +139,65 @@ struct RootView: View {
             .accessibilityHidden(tab != which)
     }
 
-    /// Changes tab, draining or pouring the sky when Home is one end of the change.
+    /// Changes tab, draining or pouring Home when it is one end of the change.
     ///
-    /// Leaving Home: its words fade, its sky stays as the liquid layer and drains upward off the
-    /// screen. Arriving at Home: the sky pours down over the page, then Home's words arrive on
-    /// it. Between Library and Studio there is no sky, so it is a short crossfade. Under Reduce
-    /// Motion every change is a plain cut.
+    /// Leaving Home, the whole of it -- sky, words and all -- drains upward off the page
+    /// underneath. Arriving, Home pours down over the page with its words already in it. There
+    /// is no fade at either end: a fade shows the paper through the sky and reads as a flash of
+    /// white. Between Library and Studio there is no sky, so it is a short crossfade. Under
+    /// Reduce Motion every change is a plain cut.
     private func select(_ next: TabBar.Tab) {
         guard next != tab, !pouring else { return }
         guard !Motion.reduced else {
             tab = next
             return
         }
-        let liquid = Self.liquid(duration: 0.78)
-
-        if tab == .home {
-            skyLevel = 1
-            pouring = true
-            withAnimation(.easeOut(duration: 0.18)) { tab = next }
-            Task { @MainActor in
-                // One frame for the sky layer to exist at full height before it starts to
-                // move; animated in the same update, it would have nothing to animate from.
-                try? await Task.sleep(for: .milliseconds(16))
-                withAnimation(liquid) { skyLevel = 0 } completion: { pouring = false }
-            }
-        } else if next == .home {
-            skyLevel = 0
-            pouring = true
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(16))
-                withAnimation(liquid) { skyLevel = 1 } completion: {
-                    withAnimation(.easeOut(duration: 0.22)) { tab = .home } completion: { pouring = false }
-                }
-            }
+        if tab == .home || next == .home {
+            changeUnderCover(pouringHome: next == .home, duration: 0.78) { tab = next }
         } else {
             withAnimation(.easeOut(duration: 0.2)) { tab = next }
+        }
+    }
+
+    /// Makes a change beneath a picture of the screen as it was, then lets the liquid carry
+    /// the picture away.
+    ///
+    /// Draining, the picture is Home and sits above the edge, which rises off the top.
+    /// Pouring, Home is live beneath and the picture of the old page sits below the edge, which
+    /// falls to the bottom -- so what pours in is the real Home, at the scroll position it was
+    /// left at. The picture swallows touches while it is up, so nothing can be pushed that the
+    /// change would then pop.
+    private func changeUnderCover(pouringHome: Bool, duration: Double, _ change: @escaping () -> Void) {
+        guard let picture = Self.pictureOfScreen() else {
+            change()
+            return
+        }
+        cover = picture
+        coverBelow = pouringHome
+        skyLevel = pouringHome ? 0 : 1
+        pouring = true
+        Task { @MainActor in
+            // One frame for the picture to be on screen before anything changes under it.
+            try? await Task.sleep(for: .milliseconds(16))
+            withTransaction(\.disablesAnimations, true) { change() }
+            // Two more for the new screen to lay out and read its rows, so the liquid uncovers
+            // a finished screen rather than one filling in.
+            try? await Task.sleep(for: .milliseconds(32))
+            await animate(Self.liquid(duration: duration)) { skyLevel = pouringHome ? 1 : 0 }
+            cover = nil
+            pouring = false
+        }
+    }
+
+    /// The key window as it looks right now.
+    private static func pictureOfScreen() -> UIImage? {
+        let window = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow)
+        guard let window else { return nil }
+        return UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
         }
     }
 
@@ -198,12 +210,10 @@ struct RootView: View {
     /// Opening a page is quicker than changing tab: it is something you asked to see.
     private static let passage = 0.62
 
-    /// Opens a page from Home, draining the sky into it.
+    /// Opens a page from Home, draining Home into it.
     ///
-    /// Home's words fade off their own sky, the page is pushed beneath it with no slide of its
-    /// own, and the sky drains upward off the page. Touches reach the page while it drains, so
-    /// it can be scrolled as it appears. Deeper in the stack it is an ordinary push; under
-    /// Reduce Motion, a cut.
+    /// The page is pushed beneath a picture of Home with no slide of its own, and Home drains
+    /// upward off it. Deeper in the stack it is an ordinary push; under Reduce Motion, a cut.
     private func openFromHome(_ route: Route) {
         guard !pouring else { return }
         guard homePath.isEmpty else {
@@ -214,29 +224,12 @@ struct RootView: View {
             withTransaction(\.disablesAnimations, true) { homePath.append(route) }
             return
         }
-        skyAbove = true
-        skyLevel = 1
-        skyOpacity = 0
-        holdsTouches = true
-        pouring = true
-        Task { @MainActor in
-            // One frame for the sky layer to exist before it fades in, as in `select`.
-            try? await Task.sleep(for: .milliseconds(16))
-            await animate(.easeOut(duration: 0.16)) { skyOpacity = 1 }
-            withTransaction(\.disablesAnimations, true) { homePath.append(route) }
-            holdsTouches = false
-            // Two frames for the page to lay out and read its row, so the drain uncovers a
-            // finished page rather than one filling in.
-            try? await Task.sleep(for: .milliseconds(32))
-            await animate(Self.liquid(duration: Self.passage)) { skyLevel = 0 }
-            endPassage()
-        }
+        changeUnderCover(pouringHome: false, duration: Self.passage) { homePath.append(route) }
     }
 
-    /// Goes back one page on Home's stack, pouring the sky over it when that lands on Home.
+    /// Goes back one page on Home's stack, pouring Home over it when that lands on Home.
     ///
-    /// The sky pours down over the page, Home is swapped in beneath it, and Home's words arrive
-    /// on it -- the tab change's return, over a page instead of a tab. The edge swipe stays the
+    /// The tab change's return, over a page instead of a tab. The edge swipe stays the
     /// system's, because a gesture has to follow the finger.
     private func backToHome() {
         guard !pouring, !homePath.isEmpty else { return }
@@ -248,26 +241,7 @@ struct RootView: View {
             withTransaction(\.disablesAnimations, true) { homePath.removeLast() }
             return
         }
-        skyAbove = true
-        skyLevel = 0
-        skyOpacity = 1
-        holdsTouches = true
-        pouring = true
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(16))
-            await animate(Self.liquid(duration: Self.passage)) { skyLevel = 1 }
-            withTransaction(\.disablesAnimations, true) { homePath.removeLast() }
-            try? await Task.sleep(for: .milliseconds(32))
-            await animate(.easeOut(duration: 0.22)) { skyOpacity = 0 }
-            endPassage()
-        }
-    }
-
-    private func endPassage() {
-        pouring = false
-        skyAbove = false
-        skyOpacity = 1
-        holdsTouches = false
+        changeUnderCover(pouringHome: true, duration: Self.passage) { homePath.removeLast() }
     }
 
     /// Runs an animation and returns once it has finished.
