@@ -20,6 +20,10 @@ It is the app icon (62% of a white canvas, as the master), the extension icons (
 16–48px, where white margin would lose the face), the corner of the sky, the share-sheet
 confirmation and every empty state. `scripts/render-icon.swift` renders all icon sizes.
 
+Inside the app the square is never filled (Matthew, 2026-09-30): `QuokkaMark(style: .line(…))`
+draws its outline, eyes and smile at one weight (the smile's 6.27%) in one colour -- white on
+the sky, ink on paper. The filled black square stays for the icons only.
+
 ## Tokens
 
 | Role | Value | Contrast |

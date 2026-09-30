@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Quokka's mark: a black square with two round eyes and a smile.
+/// Quokka's mark: a square with two round eyes and a smile.
 ///
 /// Drawn as vector shapes rather than shipped as a bitmap, so it is sharp at 16pt in a tab
 /// bar and at 1024px on the App Store, and so it can blink. Proportions are measured off
@@ -8,10 +8,14 @@ import SwiftUI
 /// 25% and 75% across and 51% down; the smile a round-capped arc 21% wide, a little below.
 public struct QuokkaMark: View {
     public enum Style: Sendable {
-        /// Black square, white face -- the master.
+        /// Black square, white face -- the master, and the app icon.
         case ink
-        /// White square, black face -- for dark and sky backgrounds.
+        /// White square, black face.
         case paper
+        /// Nothing filled: the square's outline, the eyes and the smile, all in one colour
+        /// on whatever is behind. How the mark sits inside the app -- white on the sky, ink
+        /// on paper.
+        case line(Color)
     }
 
     var size: CGFloat
@@ -26,14 +30,26 @@ public struct QuokkaMark: View {
 
     @State private var shut = false
 
-    private var square: Color { style == .ink ? Color(hex: 0x0A0A0A) : .white }
-    private var face: Color { style == .ink ? .white : Color(hex: 0x0A0A0A) }
+    /// One weight for every line, the smile's, so the outline and the face read as one drawing.
+    private var stroke: CGFloat { size * 0.0627 }
+
+    private var face: Color {
+        switch style {
+        case .ink: .white
+        case .paper: Color(hex: 0x0A0A0A)
+        case .line(let color): color
+        }
+    }
 
     public var body: some View {
         ZStack {
-            Rectangle().fill(square)
+            switch style {
+            case .ink: Rectangle().fill(Color(hex: 0x0A0A0A))
+            case .paper: Rectangle().fill(.white)
+            case .line(let color): Rectangle().strokeBorder(color, lineWidth: stroke)
+            }
             MarkEyes(openness: shut ? 0.12 : 1).fill(face)
-            MarkSmile().stroke(face, style: StrokeStyle(lineWidth: size * 0.0627, lineCap: .round))
+            MarkSmile().stroke(face, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
         }
         .frame(width: size, height: size)
         .accessibilityLabel("Quokka")
@@ -94,7 +110,7 @@ private struct MarkSmile: Shape {
 #Preview {
     HStack(spacing: 24) {
         QuokkaMark(size: 120, blinks: true)
-        QuokkaMark(size: 120, style: .paper).padding(12).background(Color.black)
-        QuokkaMark(size: 24)
+        QuokkaMark(size: 120, style: .line(.white)).padding(12).background(Sky.top)
+        QuokkaMark(size: 24, style: .line(Label.primary))
     }
 }

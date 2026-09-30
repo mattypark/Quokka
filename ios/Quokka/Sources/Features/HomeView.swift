@@ -74,7 +74,7 @@ struct HomeView: View {
     private var hello: some View {
         VStack(alignment: .leading, spacing: Space.loose) {
             HStack {
-                QuokkaMark(size: 34, blinks: true)
+                QuokkaMark(size: 34, style: .line(Label.onSky), blinks: true)
                     .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
                 Spacer()
                 CircleButton(icon: "gearshape.fill", label: "Settings", onSky: true, action: onSettings)

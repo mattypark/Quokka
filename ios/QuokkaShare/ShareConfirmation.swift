@@ -30,7 +30,7 @@ struct ShareConfirmation: View {
             Surface.canvas.ignoresSafeArea()
 
             VStack(spacing: Space.roomy) {
-                QuokkaMark(size: 56, blinks: true)
+                QuokkaMark(size: 56, style: .line(Label.primary), blinks: true)
                 PulsingDots()
                 Text(carriesVideo ? "Reading the video" : "Saving")
                     .font(Type.hand(22))
@@ -49,7 +49,7 @@ struct ShareConfirmation: View {
             VStack(alignment: .leading, spacing: Space.roomy) {
                 HStack(spacing: Space.base) {
                     if state == .saved {
-                        QuokkaMark(size: 40, blinks: true)
+                        QuokkaMark(size: 40, style: .line(Label.primary), blinks: true)
                     } else {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .semibold))

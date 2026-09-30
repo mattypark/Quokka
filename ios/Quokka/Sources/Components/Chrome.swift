@@ -368,7 +368,7 @@ struct EmptyNote: View {
 
     var body: some View {
         VStack(spacing: Space.base) {
-            QuokkaMark(size: 44, blinks: true)
+            QuokkaMark(size: 44, style: .line(Label.primary), blinks: true)
             Text(title)
                 .font(Type.hand(24))
                 .foregroundStyle(Label.primary)

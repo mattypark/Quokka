@@ -11,7 +11,7 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            QuokkaMark(size: 76, blinks: true)
+            QuokkaMark(size: 76, style: .line(Label.onSky), blinks: true)
                 .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
                 .padding(.top, Space.section)
 

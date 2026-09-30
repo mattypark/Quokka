@@ -221,7 +221,7 @@ struct ItemDetailView: View {
     private var noTranscript: some View {
         Card(padding: Space.loose) {
             VStack(alignment: .leading, spacing: Space.base) {
-                QuokkaMark(size: 40, blinks: true)
+                QuokkaMark(size: 40, style: .line(Label.primary), blinks: true)
                 Text(queued ? "Reading the audio" : failure == nil ? "No transcript yet" : "Couldn’t get the words")
                     .font(Type.hand(26))
                     .foregroundStyle(Label.primary)
