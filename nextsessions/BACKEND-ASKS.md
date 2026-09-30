@@ -170,3 +170,16 @@ new breakdown page does not wait on it -- it reads the store directly.
 `Breakdown` is rules and must stay the thing the checks rest on. A short written read -- "why this
 worked", in a sentence or two -- could come from `/extract` on the worker, which already takes a
 transcript. It should be labelled as a model's opinion and never change a check.
+
+## 9. Instagram's share panel no longer shows Download (Matthew, on his phone, 2026-09-30)
+
+Tapping the paper plane on a reel now gives **Share** or **Copy link** and nothing else -- no
+⋯ menu, no Download. So the rung-1 route (download with Instagram's own button, share the
+file) may not exist for him, and the sentence `TranscriptQueue.describe` writes ("tap Share,
+then Download") points at a button he cannot find. TikTok still works end to end.
+
+What reaches Quokka from Instagram is therefore a **link** -- through Share → Quokka, or Copy
+link → Add a link -- which makes rung 2 the only on-device route for Instagram. When rung 2 is
+proved or ruled out for reels, say which, and what the failure sentence should now tell
+someone to do. The onboarding beat (`OnboardingScript.teachDownload`, frontend) teaches the same
+button and will be rewritten to match whatever you land on.
