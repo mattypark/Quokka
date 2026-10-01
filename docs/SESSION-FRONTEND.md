@@ -92,7 +92,8 @@ you arrive in `FRONTEND-ASKS.md`.
 ## Running it
 
 ```sh
-export QUOKKA_LANE=glass             # own simulator "Quokka Sim glass", own ios/build-glass
+# launched as `QUOKKA_LANE=glass claude`; otherwise prefix each script with it
+# -> own simulator "Quokka Sim glass", own ios/build-glass
 scripts/run.sh                       # build, screenshot, shut the simulator down
 scripts/run.sh --seed --ideas --tab home|library|studio
 scripts/run.sh --seed --ideas --screen item|playlist|idea

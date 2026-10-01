@@ -50,7 +50,9 @@ which learns who you are as a creative and makes bets about you.
   tokens and `Chrome.swift` controls rather than private copies, so their pass reaches your screens.
 - The backend lands stubs for connect, `autoBreakdown` and `CreativeMind.firstBets` in its first
   hour. Build the Quokka first, so you aren't waiting on them.
-- **`export QUOKKA_LANE=onboarding`** before any script: your own simulator, `ios/build-onboarding`.
+- Matthew launches you as `QUOKKA_LANE=onboarding claude`; if `echo $QUOKKA_LANE` is empty, prefix
+  every script with `QUOKKA_LANE=onboarding` (an `export` does not survive between your shell
+  calls). That gives you your own simulator and `ios/build-onboarding`.
 
 ## Rules that bite most (the full list is in SESSION-ONBOARDING.md)
 

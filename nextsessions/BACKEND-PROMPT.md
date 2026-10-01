@@ -48,7 +48,9 @@ library lives on the phone, rules not models, every claim a count.
   account ships switched off (`.unavailable`) until each platform approves, and switches on from
   the worker config, failing closed.
 - `swift test`: 119 green at last count. `extension/`: 11 green.
-- `scripts/` now takes `QUOKKA_LANE`. **`export QUOKKA_LANE=backend`** before any script.
+- `scripts/` now takes `QUOKKA_LANE`. Matthew launches you as `QUOKKA_LANE=backend claude`; if
+  `echo $QUOKKA_LANE` is empty, prefix every script with `QUOKKA_LANE=backend` (an `export` does not
+  survive between your shell calls).
 
 ## Rules that bite most (the full list is in SESSION-BACKEND.md)
 

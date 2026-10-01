@@ -49,7 +49,9 @@ come out right or wrong.
   Quokka. The seam between you is `OnboardingView(onStart:)` at the `RootView` call site.
 - The backend lands stubs for connect, `autoBreakdown` and `CreativeMind` in its first hour.
   Watch the room for `DONE`.
-- `scripts/` now takes `QUOKKA_LANE`. **`export QUOKKA_LANE=glass`** before any script, so you get
+- `scripts/` now takes `QUOKKA_LANE`. Matthew launches you as `QUOKKA_LANE=glass claude`; if
+  `echo $QUOKKA_LANE` is empty, prefix every script with `QUOKKA_LANE=glass` (an `export` does not
+  survive between your shell calls). Either way you get
   your own simulator and `ios/build-glass`.
 
 ## Rules that bite most (the full list is in SESSION-FRONTEND.md)

@@ -76,7 +76,8 @@ Every ASK also goes into the file of the lane that has to act on it:
 ## Running it
 
 ```sh
-export QUOKKA_LANE=onboarding        # own simulator "Quokka Sim onboarding", own ios/build-onboarding
+# launched as `QUOKKA_LANE=onboarding claude`; otherwise prefix each script with it
+# -> own simulator "Quokka Sim onboarding", own ios/build-onboarding
 cd ios && xcodegen generate && xcodebuild -project Quokka.xcodeproj -scheme Quokka \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build-onboarding build
 ```

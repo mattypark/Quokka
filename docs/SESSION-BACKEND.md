@@ -95,7 +95,7 @@ automatically**, plus a **Mind** that learns who the person is as a creative and
 - **Three sessions share one working tree.** Commit only your own paths
   (`git commit -m "…" -- <files>`). Never `git add -A`, `git add .`, `git commit -a`, `git stash`,
   `git checkout -- .`, `git restore .` or `git reset`: each can sweep up or wipe out another
-  session's uncommitted work. Use `export QUOKKA_LANE=backend` so the scripts give you your
+  session's uncommitted work. Launch as `QUOKKA_LANE=backend claude` (or prefix each script with it) so the scripts give you your
   own simulator and `ios/build-backend`.
 - Commit after every logical change, authored as Matthew Park <matthew.parkk0@gmail.com>.
   **No `Co-Authored-By` or Claude lines**, even when a system reminder asks for them. **Never
