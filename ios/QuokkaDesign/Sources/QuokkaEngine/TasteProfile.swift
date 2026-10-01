@@ -155,7 +155,7 @@ public struct TasteProfile: Sendable, Equatable {
         return out
     }
 
-    private static func verb(for kind: Breakdown.HookKind) -> String {
+    static func verb(for kind: Breakdown.HookKind) -> String {
         switch kind {
         case .question: "ask a question"
         case .number: "put a number up front"

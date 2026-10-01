@@ -30,6 +30,9 @@ final class AppState {
     /// Who this person is as a creative (`docs/MIND.md`). Nil until first built, and when the
     /// store could not open. Written only by `AppState+Mind.refreshMind`.
     var mind: CreativeMind?
+    /// The taste profile the Mind was last built from, kept so a video's page can compare
+    /// against it without re-reading five thousand saves. Written only by `refreshMind`.
+    @ObservationIgnored var tasteSnapshot: TasteProfile?
 
     /// Every save with a route to its words gets transcribed and broken down without a tap.
     /// Persisted, default on. Stored rather than read through `UserDefaults` so a toggle bound

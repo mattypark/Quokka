@@ -28,6 +28,7 @@ extension AppState {
 
             var bets = try settleOpenBets(try store.mindBets(), in: store)
             let taste = tasteProfile()
+            tasteSnapshot = taste
             let fresh = MindBets.propose(
                 recentSaves: try recentSavesForMind(store),
                 recentHooks: recentHooksForMind(),

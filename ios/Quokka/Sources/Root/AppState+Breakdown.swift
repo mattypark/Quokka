@@ -23,6 +23,13 @@ extension AppState {
         transcript(forItem: id).flatMap(Breakdown.analyze)
     }
 
+    /// The breakdown said against this person's own saves: "faster than you usually save".
+    /// Up to three sentences, empty while the Mind is early or the video has no words yet.
+    func patternFeedback(forItem id: Int64) -> [PatternNote] {
+        guard let breakdown = breakdown(forItem: id) else { return [] }
+        return PatternFeedback.notes(for: breakdown, against: tasteSnapshot ?? tasteProfile())
+    }
+
     /// What this person's saves say about their taste. Read from the whole library and every
     /// breakdown, on the phone -- the recent five thousand saves and five hundred breakdowns,
     /// which is plenty for a pattern and bounded so a huge library stays quick.
