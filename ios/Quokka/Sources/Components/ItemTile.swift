@@ -15,8 +15,9 @@ struct ItemTile: View {
     @State private var image: UIImage?
 
     /// The four bytes stored inline on the row. No decode, no hash -- see `AverageColor`.
+    /// Without them, the field grey: a white tile on a white card reads as a hole.
     private var ground: Color {
-        guard let packed = item.averageColor else { return Surface.raised }
+        guard let packed = item.averageColor else { return Surface.field }
         let (r, g, b) = AverageColor.components(packed)
         return Color(.sRGB, red: r, green: g, blue: b)
     }
@@ -36,6 +37,12 @@ struct ItemTile: View {
                     // Only the two terminal states. A stored thumbnail still decoding shows its
                     // average colour, not a text card that flashes away a moment later.
                     FallbackTile(item: item, retryable: item.thumbnailState == .failed)
+                } else if item.averageColor == nil {
+                    // A picture still on its way with no colour to stand in for it. Static, so
+                    // there is nothing to switch off under Reduce Motion.
+                    Image(systemName: "photo")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(Label.dim)
                 }
             }
             .clipped()

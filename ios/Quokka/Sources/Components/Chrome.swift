@@ -15,36 +15,41 @@ struct CircleButton: View {
         Button(action: action) {
             CircleGlyph(icon: icon, onSky: onSky)
         }
-        .buttonStyle(PressStyle())
+        // Glass answers a touch itself; a scale on top of it would bounce twice.
+        .buttonStyle(PressStyle(scales: !onSky))
         .accessibilityLabel(label)
     }
 }
 
 /// The circle without the button, for use inside a `Menu`, `ShareLink` or `NavigationLink`.
 ///
-/// `ink` fills it black -- the one action on a screen that sends something out of Quokka.
+/// On the sky it is clear Liquid Glass. `ink` fills it black -- the one action on a screen that
+/// sends something out of Quokka.
 struct CircleGlyph: View {
     let icon: String
     var onSky = false
     var ink = false
 
     var body: some View {
-        Image(systemName: icon)
+        let glyph = Image(systemName: icon)
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(onSky || ink ? Label.onSky : Label.primary)
             .frame(width: Control.circle, height: Control.circle)
-            .background {
+            .contentShape(Circle())
+
+        if onSky && !ink {
+            glyph.glassEffect(.sky.interactive(), in: .circle)
+        } else {
+            glyph.background {
                 if ink {
                     Circle().fill(Surface.inverse)
-                } else if onSky {
-                    Circle().fill(Sky.glass).overlay(Circle().stroke(Sky.glassStroke, lineWidth: Stroke.thin))
                 } else {
                     Circle().fill(Surface.control)
                         .overlay(Circle().stroke(Surface.hairline, lineWidth: Stroke.thin))
                         .shadow(color: .black.opacity(0.05), radius: 6, y: 2)
                 }
             }
-            .contentShape(Circle())
+        }
     }
 }
 
@@ -118,7 +123,8 @@ struct OutlinePill: View {
     }
 }
 
-/// A glass pill on the sky, the way Nudgy lays its header actions.
+/// A clear Liquid Glass pill on the sky. Put it beside its neighbours in a `GlassGroup`, and
+/// press it with `PressStyle(scales: false)` -- the glass answers the touch itself.
 struct GlassPill: View {
     let title: String
     let icon: String
@@ -131,17 +137,40 @@ struct GlassPill: View {
         .foregroundStyle(Label.onSky)
         .frame(maxWidth: .infinity)
         .frame(height: 48)
-        .background(Sky.glass, in: Capsule())
-        .overlay(Capsule().stroke(Sky.glassStroke, lineWidth: Stroke.thin))
         .contentShape(Capsule())
+        // Clear, not `.regular`: in light mode the regular glass frosts the sky to a pale cyan
+        // and the white type on it washes out.
+        .glassEffect(.sky.interactive(), in: .capsule)
+    }
+}
+
+/// Glass controls side by side, in one container: they share one pass of light, and they
+/// bridge like liquid when they come within `spacing` of each other.
+struct GlassGroup<Content: View>: View {
+    var spacing: CGFloat = Space.snug
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        GlassEffectContainer(spacing: spacing) { content }
+    }
+}
+
+extension View {
+    /// White glass behind a card that has the sky or pictures under it. On flat paper use
+    /// `Card`, which stays solid white -- glass over nothing reads as a grey card.
+    func glassCard(radius: CGFloat = Radius.card) -> some View {
+        glassEffect(.frost, in: .rect(cornerRadius: radius, style: .continuous))
     }
 }
 
 /// Press feedback for anything that is not a system button: a small scale, no highlight.
+/// Glass controls pass `scales: false`, because interactive glass already answers the touch.
 struct PressStyle: ButtonStyle {
+    var scales = true
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? Motion.pressedScale : 1)
+            .scaleEffect(scales && configuration.isPressed ? Motion.pressedScale : 1)
             .animation(Motion.respecting(Motion.press), value: configuration.isPressed)
     }
 }
