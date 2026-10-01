@@ -102,35 +102,57 @@ public struct TasteProfile: Sendable, Equatable {
 
     // MARK: - Sentences
 
+    /// One observation and the id it keeps while it stays true. The Mind turns these into reads,
+    /// and "not me" on a read is remembered by this id -- so the id names *what* is observed (this
+    /// creator, this check) and never the count, which changes with every save.
+    struct Observation: Sendable, Equatable {
+        var id: String
+        var sentence: String
+    }
+
     static func notes(for profile: TasteProfile, calendar: Calendar) -> [String] {
-        var notes: [String] = []
+        observations(for: profile, calendar: calendar).map(\.sentence)
+    }
+
+    static func observations(for profile: TasteProfile, calendar: Calendar) -> [Observation] {
+        var out: [Observation] = []
         let broken = profile.breakdowns
 
         if let top = profile.hooks.first, broken >= breakdownsToMatter {
-            notes.append("\(top.count) of the \(broken) hooks you broke down \(verb(for: top.kind)).")
+            out.append(Observation(
+                id: "hook.\(top.kind.rawValue)",
+                sentence: "\(top.count) of the \(broken) hooks you broke down \(verb(for: top.kind))."))
         }
         if let pace = profile.medianPace, broken >= breakdownsToMatter {
             let tempo = Breakdown.Tempo.of(wordsPerMinute: pace)
-            notes.append("The videos you save talk at \(pace) words a minute — \(tempo.label.lowercased()).")
+            out.append(Observation(
+                id: "pace.\(tempo.rawValue)",
+                sentence: "The videos you save talk at \(pace) words a minute — \(tempo.label.lowercased())."))
         }
         if let strongest = profile.checks.first, strongest.of >= breakdownsToMatter, strongest.rate >= 0.6 {
-            notes.append("“\(strongest.title)” — \(strongest.passed) of \(strongest.of) of them do it. That is what you are drawn to.")
+            out.append(Observation(
+                id: "check.strong.\(strongest.title)",
+                sentence: "“\(strongest.title)” — \(strongest.passed) of \(strongest.of) of them do it. That is what you are drawn to."))
         }
         if let weakest = profile.checks.last, weakest.of >= breakdownsToMatter, weakest.rate <= 0.4,
            weakest.title != profile.checks.first?.title {
-            notes.append("“\(weakest.title)” — only \(weakest.passed) of \(weakest.of). Room to do it better than they did.")
+            out.append(Observation(
+                id: "check.weak.\(weakest.title)",
+                sentence: "“\(weakest.title)” — only \(weakest.passed) of \(weakest.of). Room to do it better than they did."))
         }
         if let creator = profile.creators.first, creator.count >= 3 {
-            notes.append("You keep coming back to \(creator.name): \(creator.count) saves.")
+            out.append(Observation(
+                id: "creator.\(creator.name)",
+                sentence: "You keep coming back to \(creator.name): \(creator.count) saves."))
         }
         if let weekday = profile.busiestWeekday, let hour = profile.busiestHour, profile.saves >= 10 {
             // The whole weekday name in the person's own language.
             let formatter = DateFormatter()
             formatter.locale = calendar.locale ?? Locale(identifier: "en_US")
             let day = formatter.weekdaySymbols[(weekday - 1) % 7]
-            notes.append("You save most on \(day) \(partOfDay(hour)).")
+            out.append(Observation(id: "rhythm.\(weekday).\(partOfDay(hour))", sentence: "You save most on \(day) \(partOfDay(hour))."))
         }
-        return notes
+        return out
     }
 
     private static func verb(for kind: Breakdown.HookKind) -> String {
