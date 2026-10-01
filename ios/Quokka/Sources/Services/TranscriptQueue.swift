@@ -20,6 +20,9 @@ actor TranscriptQueue {
     /// Set when `run` is called while one is in progress, so what was queued meanwhile gets its
     /// pass as soon as the current one ends rather than waiting for the next foreground.
     private var rerunRequested = false
+    /// Whether someone tapped for a transcript during this walk. Their run ignores Low Power
+    /// Mode -- they are looking at the screen waiting for it -- and so does the rest of the walk.
+    private var userWaiting = false
 
     @MainActor
     init(store: QuokkaStore, config: TranscriptConfigStore = TranscriptConfigStore()) {
@@ -41,14 +44,24 @@ actor TranscriptQueue {
     ///
     /// A call made while a walk is running returns 0 at once and turns into one more pass at
     /// the end of that walk, which reports everything it produced.
+    ///
+    /// An automatic run -- a save, a foreground -- stops before its next job while the phone is
+    /// in Low Power Mode or running hot, and the app calls `run` again when that clears. Each job
+    /// is a download, an audio export and a speech model, which is exactly the work Low Power
+    /// Mode exists to defer.
     @discardableResult
-    func run(limit: Int = 5) async -> Int {
+    func run(limit: Int = 5, userInitiated: Bool = false) async -> Int {
         if running {
             rerunRequested = true
+            if userInitiated { userWaiting = true }
             return 0
         }
         running = true
-        defer { running = false }
+        userWaiting = userInitiated
+        defer {
+            running = false
+            userWaiting = false
+        }
 
         var produced = 0
         repeat {
@@ -56,6 +69,11 @@ actor TranscriptQueue {
             produced += await pass(limit: limit)
         } while rerunRequested && !Task.isCancelled
         return produced
+    }
+
+    /// Low Power Mode, or a thermal state at which iOS starts throttling.
+    nonisolated static func shouldPause(_ info: ProcessInfo = .processInfo) -> Bool {
+        info.isLowPowerModeEnabled || info.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
     }
 
     private func pass(limit: Int) async -> Int {
@@ -67,6 +85,10 @@ actor TranscriptQueue {
         var produced = 0
         for job in jobs {
             if Task.isCancelled { break }
+            if !userWaiting && Self.shouldPause() {
+                logger.info("paused for Low Power Mode or heat; resumes when it clears")
+                break
+            }
             guard let item = try? store.item(id: job.itemID) else { continue }
 
             let request = TranscriptRequest(

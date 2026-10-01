@@ -58,7 +58,7 @@ extension AppState {
         guard let store else { return }
         do {
             try store.enqueueTranscript(itemID: id)
-            transcribe()
+            transcribe(userInitiated: true)
         } catch {
             report(error)
         }
@@ -98,9 +98,11 @@ extension AppState {
 
         guard let link = LinkCanonicaliser.canonicalise(trimmed) else { return .notALink }
         do {
-            let added = try store.insert([Item(link: link, origin: .manual)])
+            let item = Item(link: link, origin: .manual)
+            let added = try store.insert([item])
             try reload()
             enrich()
+            if added > 0 { autoQueue([item]) }
             return added > 0 ? .saved : .alreadySaved
         } catch {
             report(error)

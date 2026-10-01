@@ -35,7 +35,10 @@ final class AppState {
     /// Persisted, default on. Stored rather than read through `UserDefaults` so a toggle bound
     /// to it redraws -- observation only sees stored properties.
     var autoBreakdown: Bool = AppState.storedAutoBreakdown() {
-        didSet { UserDefaults.standard.set(autoBreakdown, forKey: Self.autoBreakdownKey) }
+        didSet {
+            UserDefaults.standard.set(autoBreakdown, forKey: Self.autoBreakdownKey)
+            if autoBreakdown && !oldValue { backfillAutoBreakdown() }
+        }
     }
 
     private static let autoBreakdownKey = "quokkaAutoBreakdown"
@@ -46,7 +49,8 @@ final class AppState {
 
     private let inbox = InboxDrain()
     private let mirror = LibraryMirror()
-    private let configStore = TranscriptConfigStore()
+    let configStore = TranscriptConfigStore()
+    @ObservationIgnored private var powerObservers: [any NSObjectProtocol] = []
     let logger = Logger(subsystem: "com.matthewpark.quokka", category: "state")
     private(set) var store: QuokkaStore?
     private var fetcher: ThumbnailFetcher?
@@ -66,6 +70,18 @@ final class AppState {
         } catch {
             storeFailure = error.localizedDescription
             logger.error("Could not open the store: \(error.localizedDescription)")
+        }
+
+        // The queue pauses itself in Low Power Mode and when the phone runs hot; this is what
+        // picks it back up the moment either clears, rather than at the next foreground.
+        let names: [Notification.Name] = [.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification]
+        powerObservers = names.map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard !TranscriptQueue.shouldPause() else { return }
+                    self?.transcribe()
+                }
+            }
         }
     }
 
@@ -109,6 +125,8 @@ final class AppState {
             try reload()
             enrich()
             transcribe()
+            autoQueue(saves.filter { $0.movie == nil }.map(\.item))
+            backfillAutoBreakdownOnce()
             refreshMind()
         } catch {
             storeFailure = error.localizedDescription
@@ -152,10 +170,10 @@ final class AppState {
 
     /// Queues transcription for anything that arrived with a video file.
     ///
-    /// Only the file-carrying saves. A link-only save could go up the ladder to rung 2, but
-    /// doing it for every save would mean a web view rendering a page for every item in a
-    /// 4,000-row Instagram import -- so rung 2 runs when someone asks for it, and rung 0 runs
-    /// on its own because the file is already in hand and will otherwise be deleted.
+    /// Only the file-carrying saves, always: the file is already in hand and will otherwise be
+    /// deleted. A link-only save goes through `autoQueue`, which checks the config for a route
+    /// first -- and is only ever called for single saves, never an import, so a 4,000-row
+    /// Instagram export never turns into 4,000 web views.
     private func queueTranscripts(for saves: [(item: Item, movie: URL?)], in store: QuokkaStore) throws {
         for save in saves {
             guard let movie = save.movie else { continue }
@@ -191,10 +209,10 @@ final class AppState {
     /// Works the transcript queue. Never blocking, like `enrich` -- but unlike `enrich`, a run in
     /// progress is not cancelled and restarted. It is usually a web view halfway through a page,
     /// and this is called on every foreground; the queue folds a second call into one more pass.
-    func transcribe() {
+    func transcribe(userInitiated: Bool = false) {
         guard let transcripts else { return }
         transcription = Task { [weak self] in
-            let produced = await transcripts.run()
+            let produced = await transcripts.run(userInitiated: userInitiated)
             guard !Task.isCancelled, produced > 0 else { return }
             await MainActor.run {
                 try? self?.reload()
