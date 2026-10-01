@@ -5,6 +5,8 @@
 xcuserdata/
 DerivedData/
 build/
+# Each parallel session builds into its own folder (QUOKKA_LANE): ios/build-glass, -backend…
+build-*/
 .swiftpm/
 .build/
 Package.resolved
