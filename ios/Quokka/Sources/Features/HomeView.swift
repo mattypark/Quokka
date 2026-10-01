@@ -6,8 +6,9 @@ import QuokkaImaging
 /// Home: the whole page is sky, and it is full of pictures.
 ///
 /// No dashboard and no counts in rings. A hand-written hello and the sun crossing the top with
-/// the hour; the two ways in; the videos ready to break down as white cards you swipe through;
-/// then a wall of everything saved that has a picture, Pinterest-dense, straight on the blue.
+/// the hour; the two ways in, in clear glass; the videos ready to break down as white glass cards
+/// you swipe through; then a wall of everything saved that has a picture, Pinterest-dense,
+/// straight on the blue.
 /// Text-only saves live in the Library -- the wall is for looking.
 struct HomeView: View {
     @Environment(AppState.self) private var state
@@ -32,7 +33,7 @@ struct HomeView: View {
             GeometryReader { proxy in
                 ScrollViewReader { reader in
                     ScrollView(showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: Space.section - Space.snug) {
+                        VStack(alignment: .leading, spacing: Space.loose) {
                             hello.id(Self.top)
                             if !ready.isEmpty { readySection }
                             if !waiting.isEmpty { waitingSection }
@@ -88,17 +89,19 @@ struct HomeView: View {
                     .font(Type.body)
                     .foregroundStyle(Label.onSkySecondary)
             }
-            .padding(.top, Space.chapter)
+            .padding(.top, Space.loose)
 
-            HStack(spacing: Space.base) {
-                Button { addingLink = true } label: {
-                    GlassPill(title: "Add a link", icon: "link")
+            GlassGroup {
+                HStack(spacing: Space.base) {
+                    Button { addingLink = true } label: {
+                        GlassPill(title: "Add a link", icon: "link")
+                    }
+                    .buttonStyle(PressStyle(scales: false))
+                    Button(action: onImport) {
+                        GlassPill(title: "Import", icon: "square.and.arrow.down")
+                    }
+                    .buttonStyle(PressStyle(scales: false))
                 }
-                .buttonStyle(PressStyle())
-                Button(action: onImport) {
-                    GlassPill(title: "Import", icon: "square.and.arrow.down")
-                }
-                .buttonStyle(PressStyle())
             }
         }
         .padding(.horizontal, Space.gutter)
@@ -131,13 +134,16 @@ struct HomeView: View {
             SectionLabel(text: "Ready to break down", trailing: "\(ready.count)", onSky: true)
                 .padding(.horizontal, Space.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: Space.base) {
-                    ForEach(ready) { item in
-                        if let id = item.id {
-                            Button { open(.item(id)) } label: {
-                                ReadyCard(item: item, breakdown: state.breakdown(forItem: id), loader: state.loader)
+                // No bridging between cards: they sit apart, they only share the light.
+                GlassGroup(spacing: 0) {
+                    HStack(alignment: .top, spacing: Space.base) {
+                        ForEach(ready) { item in
+                            if let id = item.id {
+                                Button { open(.item(id)) } label: {
+                                    ReadyCard(item: item, breakdown: state.breakdown(forItem: id), loader: state.loader)
+                                }
+                                .buttonStyle(PressStyle())
                             }
-                            .buttonStyle(PressStyle())
                         }
                     }
                 }
@@ -153,7 +159,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: Space.base) {
             SectionLabel(text: "Needs a transcript", trailing: "\(waiting.count)", onSky: true)
             VStack(spacing: 0) {
-                ForEach(Array(waiting.prefix(4).enumerated()), id: \.element.id) { index, item in
+                ForEach(Array(waiting.prefix(Self.waitingShown).enumerated()), id: \.element.id) { index, item in
                     if let id = item.id {
                         WaitingRow(
                             item: item,
@@ -165,18 +171,20 @@ struct HomeView: View {
                                 refresh()
                             },
                             onOpen: { open(.item(id)) })
-                        if index < min(waiting.count, 4) - 1 {
-                            Rectangle().fill(Sky.glassStroke).frame(height: Stroke.thin)
+                        if index < min(waiting.count, Self.waitingShown) - 1 {
+                            Rectangle().fill(Surface.hairlineStrong).frame(height: Stroke.thin)
                                 .padding(.leading, 72)
                         }
                     }
                 }
             }
-            .background(Sky.glass, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(Sky.glassStroke, lineWidth: Stroke.thin))
+            .glassCard()
         }
         .padding(.horizontal, Space.gutter)
     }
+
+    /// Enough to show the queue is there without pushing the wall a screen down.
+    private static let waitingShown = 3
 
     // MARK: - Wall
 
@@ -214,24 +222,23 @@ struct HomeView: View {
             HStack(spacing: Space.base) {
                 Image(systemName: "photo.stack.fill")
                     .font(.system(size: 20))
-                    .foregroundStyle(Label.onSky)
+                    .foregroundStyle(Sky.accent)
                     .frame(width: 44, height: 44)
-                    .background(Sky.glass, in: Circle())
+                    .background(Sky.tint, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Fill your wall")
                         .font(Type.hand(22))
-                        .foregroundStyle(Label.onSky)
+                        .foregroundStyle(Label.primary)
                     Text("Paste a Pinterest board or an Are.na channel and bring in every picture on it.")
                         .font(Type.caption)
-                        .foregroundStyle(Label.onSkySecondary)
+                        .foregroundStyle(Label.secondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
             .padding(Space.roomy)
-            .background(Sky.glass, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).stroke(Sky.glassStroke, lineWidth: Stroke.thin))
+            .glassCard()
         }
         .buttonStyle(PressStyle())
     }
@@ -267,7 +274,7 @@ struct HomeView: View {
     }
 }
 
-/// A video ready to break down: its picture, the hook as said, and the check dots.
+/// A video ready to break down, on white glass: its picture, the hook as said, the check dots.
 private struct ReadyCard: View {
     let item: Item
     let breakdown: Breakdown?
@@ -298,8 +305,7 @@ private struct ReadyCard: View {
         }
         .padding(Space.snug)
         .frame(width: 236)
-        .background(Surface.raised, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
+        .glassCard()
     }
 }
 
@@ -324,7 +330,7 @@ struct CheckDots: View {
     }
 }
 
-/// A video with no words yet, in glass on the sky, and the one thing to do about it.
+/// A video with no words yet, on white glass over the sky, and the one thing to do about it.
 private struct WaitingRow: View {
     let item: Item
     let queued: Bool
@@ -343,11 +349,11 @@ private struct WaitingRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.author ?? item.title ?? item.platform.displayName)
                             .font(Type.bodyEmphasis)
-                            .foregroundStyle(Label.onSky)
+                            .foregroundStyle(Label.primary)
                             .lineLimit(1)
                         Text(status)
                             .font(Type.caption)
-                            .foregroundStyle(Label.onSkySecondary)
+                            .foregroundStyle(Label.secondary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
@@ -357,15 +363,16 @@ private struct WaitingRow: View {
             .buttonStyle(.plain)
 
             if queued {
-                ProgressView().controlSize(.small).tint(.white)
+                ProgressView().controlSize(.small).tint(Sky.accent)
             } else if failure == nil {
                 Button(action: onRequest) {
+                    // Blue: it does something to the video.
                     Text("Transcribe")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Sky.accent)
+                        .foregroundStyle(Label.onSky)
                         .padding(.horizontal, Space.base)
                         .frame(height: 32)
-                        .background(Ink.white, in: Capsule())
+                        .background(Sky.accent, in: Capsule())
                 }
                 .buttonStyle(PressStyle())
             }
