@@ -32,7 +32,7 @@ public struct Breakdown: Sendable, Equatable {
     }
 
     /// The moves an opening line can make. A hook can make several at once.
-    public enum HookKind: String, Sendable, CaseIterable {
+    public enum HookKind: String, Codable, Sendable, CaseIterable {
         case question
         case number
         case warning

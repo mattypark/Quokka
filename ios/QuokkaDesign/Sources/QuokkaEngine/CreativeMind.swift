@@ -19,20 +19,26 @@ public struct Read: Identifiable, Sendable, Equatable {
 /// Something the person did in the app that the Mind learns from, and that settles bets.
 public struct MindEvent: Codable, Sendable, Equatable {
     public enum Kind: String, Codable, Sendable, CaseIterable {
+        /// One thing saved by a person -- the share sheet or Add a link, never an import.
         case saved
         case wroteScript
         case usedHook
         case addedToPlaylist
+        /// The person said a read or bet is not them. `subject` is its id.
+        case notMe
     }
 
     public var kind: Kind
     public var at: Date
     public var itemID: Int64?
+    /// What the event is about when it is not an item: the read or bet id for `notMe`.
+    public var subject: String?
 
-    public init(kind: Kind, at: Date = Date(), itemID: Int64? = nil) {
+    public init(kind: Kind, at: Date = Date(), itemID: Int64? = nil, subject: String? = nil) {
         self.kind = kind
         self.at = at
         self.itemID = itemID
+        self.subject = subject
     }
 }
 
@@ -46,12 +52,35 @@ public struct Bet: Identifiable, Codable, Sendable, Equatable {
     }
 
     public enum Settlement: Codable, Sendable, Equatable {
-        /// Decided by the next thing saved.
+        /// Decided by the next thing saved, against `prediction`.
         case nextSave
-        /// Decided by `event` happening inside the window, or expired when it does not.
+        /// Won when `event` happens inside the window, lost when the window closes without it.
         case within(days: Int, event: MindEvent.Kind)
         /// Decided by the platform's real numbers for the person's next connected post.
         case nextConnectedPost
+    }
+
+    /// What the deciding save has to be for the bet to win. Nil for a `within` bet, where the
+    /// event happening is the whole claim.
+    public enum Prediction: Codable, Sendable, Equatable {
+        case savesFrom(Platform)
+        case savesCreator(String)
+        case opensWith(Breakdown.HookKind)
+    }
+
+    /// Which part of the person a bet is about. A lost or withdrawn bet makes the next one in
+    /// the same area need more evidence; one open bet per area at a time.
+    public enum Area: String, Sendable {
+        case platform, creator, hook, habit, posting
+    }
+
+    public var area: Area {
+        switch prediction {
+        case .savesFrom: return .platform
+        case .savesCreator: return .creator
+        case .opensWith: return .hook
+        case nil: return settlement == .nextConnectedPost ? .posting : .habit
+        }
     }
 
     public let id: UUID
@@ -60,6 +89,7 @@ public struct Bet: Identifiable, Codable, Sendable, Equatable {
     /// The counts it rests on, as sentences.
     public let evidence: [String]
     public let settlement: Settlement
+    public let prediction: Prediction?
     public var status: Status
     public let madeAt: Date
     public var settledAt: Date?
@@ -69,6 +99,7 @@ public struct Bet: Identifiable, Codable, Sendable, Equatable {
         claim: String,
         evidence: [String],
         settlement: Settlement,
+        prediction: Prediction? = nil,
         status: Status = .open,
         madeAt: Date = Date(),
         settledAt: Date? = nil
@@ -77,6 +108,7 @@ public struct Bet: Identifiable, Codable, Sendable, Equatable {
         self.claim = claim
         self.evidence = evidence
         self.settlement = settlement
+        self.prediction = prediction
         self.status = status
         self.madeAt = madeAt
         self.settledAt = settledAt
@@ -191,6 +223,7 @@ public struct CreativeMind: Sendable, Equatable {
             claim: "I bet your next save comes from \(platform.displayName).",
             evidence: evidence + ["You said you save from \(platform.displayName)."],
             settlement: .nextSave,
+            prediction: .savesFrom(platform),
             madeAt: now)]
     }
 
