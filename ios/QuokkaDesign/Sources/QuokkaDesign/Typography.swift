@@ -53,6 +53,8 @@ public enum Type {
     public static let navTracking: CGFloat = -0.2
     public static let control = Font.system(size: 16, weight: .semibold)
     public static let field = Font.system(size: 16, weight: .regular)
+    /// The word under a tab's icon.
+    public static let tab = Font.system(size: 10, weight: .semibold)
 
     // MARK: Reading
 

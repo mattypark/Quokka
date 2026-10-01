@@ -27,7 +27,9 @@ public enum Sky {
     public static let accent = Color(hex: 0x1A66D1) // white 5.4:1, paper 5.0:1
     /// A wash behind blue text -- chips and the analysed state.
     public static let tint = Color(hex: 0xE7F1FD)   // accent on it 4.8:1
-    /// Glass pills on the sky.
+    /// The flat stand-in for glass from before the Liquid Glass pass. Onboarding still draws
+    /// with it until it moves to `Glass.frost`; everything else uses the real glass in
+    /// `GlassTokens.swift`.
     public static let glass = Color.white.opacity(0.18)
     public static let glassStroke = Color.white.opacity(0.28)
 }
