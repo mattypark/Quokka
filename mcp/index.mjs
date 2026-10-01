@@ -152,6 +152,12 @@ const TOOLS = [
     description: "Counts across the library: by platform, by origin, by author, and by tag.",
     inputSchema: { type: "object", properties: {} },
   },
+  {
+    name: "quokka_read_mind",
+    description:
+      "What Quokka has learned about this person as a creative: its reads (observations, each a count), its bets with how each came out, and its won/lost record. Read-only. Quote reads and bets as Quokka wrote them; never present a bet as settled when it is open.",
+    inputSchema: { type: "object", properties: {} },
+  },
 ];
 
 function call(name, args = {}) {
@@ -297,6 +303,32 @@ function call(name, args = {}) {
         "Top authors:", show(tally("author")),
         "",
         "Top tags:", show([...tags.entries()].sort((a, b) => b[1] - a[1])),
+      ].join("\n");
+    }
+
+    case "quokka_read_mind": {
+      const path = join(dir, "mind.json");
+      if (!existsSync(path)) return "No mind.json yet. Quokka writes it on its next launch with \"Let Claude read your library\" on.";
+      let mind;
+      try {
+        mind = JSON.parse(readFileSync(path, "utf8"));
+      } catch {
+        return "mind.json could not be read. Quokka rewrites it on its next launch.";
+      }
+      const open = (mind.bets || []).filter((b) => b.status === "open");
+      const settled = (mind.bets || []).filter((b) => b.status !== "open");
+      const bet = (b) => `- ${b.claim}${b.status === "open" ? "" : ` [${b.status}]`}${b.evidence?.length ? `\n    ${b.evidence.join(" ")}` : ""}`;
+      return [
+        `Record: won ${mind.won}, lost ${mind.lost}${mind.isEarly ? " (early: too few breakdowns for patterns yet)" : ""}.`,
+        "",
+        "Reads:",
+        ...(mind.reads?.length ? mind.reads.map((r) => `- ${r.sentence}`) : ["- none yet"]),
+        "",
+        "Open bets:",
+        ...(open.length ? open.map(bet) : ["- none"]),
+        "",
+        "Settled bets:",
+        ...(settled.length ? settled.map(bet) : ["- none yet"]),
       ].join("\n");
     }
 

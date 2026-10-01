@@ -46,7 +46,7 @@ extension AppState {
 
     func idea(id: Int64) -> Idea? {
         guard let store else { return nil }
-        do { return try store.ideas().first { $0.id == id } } catch { report(error); return nil }
+        do { return try store.idea(id: id) } catch { report(error); return nil }
     }
 
     @discardableResult
@@ -57,7 +57,20 @@ extension AppState {
 
     func save(_ idea: Idea) {
         guard let store else { return }
-        do { try store.save(idea) } catch { report(error) }
+        do {
+            // Compared against what was stored, because the editor saves as you type: the
+            // Mind should hear "wrote a script" once, when the first one appears.
+            let before = try idea.id.flatMap { try store.idea(id: $0) }
+            try store.save(idea)
+            if idea.hasScript && before?.hasScript != true {
+                recordMind(MindEvent(kind: .wroteScript))
+            }
+            if !(idea.hook ?? "").isEmpty && (before?.hook ?? "").isEmpty {
+                recordMind(MindEvent(kind: .usedHook))
+            }
+        } catch {
+            report(error)
+        }
     }
 
     func deleteIdea(id: Int64) {

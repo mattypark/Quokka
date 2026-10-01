@@ -102,7 +102,10 @@ extension AppState {
             let added = try store.insert([item])
             try reload()
             enrich()
-            if added > 0 { autoQueue([item]) }
+            if added > 0 {
+                autoQueue([item])
+                recordSaves([item])
+            }
             return added > 0 ? .saved : .alreadySaved
         } catch {
             report(error)

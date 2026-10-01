@@ -51,6 +51,8 @@ final class AppState {
     private let mirror = LibraryMirror()
     let configStore = TranscriptConfigStore()
     @ObservationIgnored private var powerObservers: [any NSObjectProtocol] = []
+    /// The pending coalesced Mind rebuild. Written only by `AppState+Mind`.
+    @ObservationIgnored var mindRefresh: Task<Void, Never>?
     let logger = Logger(subsystem: "com.matthewpark.quokka", category: "state")
     private(set) var store: QuokkaStore?
     private var fetcher: ThumbnailFetcher?
@@ -117,10 +119,14 @@ final class AppState {
         guard let store else { return }
         do {
             let items = saves.map(\.item)
+            // Asked before the insert, which is the only moment "new" can be told from "a
+            // second share of something already here" -- the Mind counts only the first.
+            let fresh = try items.filter { try store.itemID(forURL: $0.url) == nil }
             if !items.isEmpty {
                 let inserted = try store.insert(items)
                 logger.info("Drained \(drained.count), inserted \(inserted)")
             }
+            recordSaves(fresh)
             try queueTranscripts(for: saves, in: store)
             try reload()
             enrich()
@@ -330,6 +336,7 @@ final class AppState {
                 transcripts[id] = transcript.text
             }
             mirror.write(all, transcripts: transcripts)
+            if let mind { mirror.writeMind(mind) }
 
             let playlists = (try? store.playlistsForMirror()) ?? []
             mirror.writePlaylists(playlists.compactMap { entry in

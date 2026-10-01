@@ -249,6 +249,31 @@ final class QuokkaStore: Sendable {
             }
         }
 
+        migrator.registerMigration("v12-mind") { db in
+            // Every bet the Mind has made, whatever became of it -- the record is the product,
+            // so nothing here is ever deleted. The bet itself is JSON (its settlement and
+            // prediction are enums with payloads); status and madeAt are columns because they
+            // are what gets filtered and sorted.
+            try db.create(table: "mind_bet") { t in
+                t.primaryKey("id", .text)
+                t.column("body", .text).notNull()
+                t.column("status", .text).notNull()
+                t.column("madeAt", .datetime).notNull()
+            }
+            try db.create(index: "idx_mind_bet_status", on: "mind_bet", columns: ["status"])
+
+            // What the person did that the Mind learns from. Kept when the item goes: "you
+            // saved something on Tuesday" stays true after the save is deleted.
+            try db.create(table: "mind_event") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("kind", .text).notNull()
+                t.column("at", .datetime).notNull()
+                t.column("itemID", .integer).references("item", onDelete: .setNull)
+                t.column("subject", .text)
+            }
+            try db.create(index: "idx_mind_event_at", on: "mind_event", columns: ["at"])
+        }
+
         return migrator
     }
 

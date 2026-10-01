@@ -51,6 +51,7 @@ Documents folder instead — visible in **Files → On My iPhone → Quokka**. A
 | `quokka_list_untagged` | Untagged items, oldest first, for working a backlog |
 | `quokka_tag_item` | Writes tags for one item |
 | `quokka_stats` | Counts by platform, origin, author and tag |
+| `quokka_read_mind` | The Mind: reads, every bet and how it came out, the won/lost record (`mind.json`) |
 
 ## Notes
 

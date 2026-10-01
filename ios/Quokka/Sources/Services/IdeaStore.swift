@@ -71,6 +71,12 @@ extension QuokkaStore {
         return idea
     }
 
+    func idea(id: Int64) throws -> Idea? {
+        try dbPool.read { db in
+            try Idea.fetchOne(db, sql: "SELECT * FROM idea WHERE id = ?", arguments: [id])
+        }
+    }
+
     func ideas(inPlaylist playlistID: Int64) throws -> [Idea] {
         try dbPool.read { db in
             try Idea.fetchAll(

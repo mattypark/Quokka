@@ -21,6 +21,7 @@ struct LibraryMirror {
     static let tagsFile = "tags.jsonl"
     static let playlistsFile = "playlists.jsonl"
     static let summariesFile = "summaries.jsonl"
+    static let mindFile = "mind.json"
 
     /// The iCloud container when it is available, the app's own Documents when it is not.
     ///
@@ -97,6 +98,52 @@ struct LibraryMirror {
         }
         try? text.write(to: url, atomically: true, encoding: .utf8)
         logger.info("Mirrored \(playlists.count) playlists")
+    }
+
+    /// Writes the Mind as one JSON document: its reads, every bet with its outcome, and the
+    /// record. Whole-file rather than lines because it is one record about one person, read
+    /// whole. Only ever called behind "Let Claude read your library", like everything here.
+    func writeMind(_ mind: CreativeMind) {
+        guard let (directory, _) = Self.directory() else { return }
+        let url = directory.appendingPathComponent(Self.mindFile)
+
+        let document = MindMirror(
+            isEarly: mind.isEarly,
+            won: mind.won,
+            lost: mind.lost,
+            reads: mind.reads.map { .init(id: $0.id, sentence: $0.sentence) },
+            bets: mind.bets.map {
+                .init(id: $0.id.uuidString, claim: $0.claim, evidence: $0.evidence,
+                      status: $0.status.rawValue, madeAt: $0.madeAt, settledAt: $0.settledAt)
+            })
+        // Its own encoder: `ShareInbox.encoder` is one shared instance, and pretty-printing it
+        // would split every later line of library.jsonl across several.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(document) else { return }
+        try? data.write(to: url, options: .atomic)
+        logger.info("Mirrored the Mind: \(mind.reads.count) reads, \(mind.bets.count) bets")
+    }
+
+    struct MindMirror: Codable {
+        struct ReadRow: Codable {
+            let id: String
+            let sentence: String
+        }
+        struct BetRow: Codable {
+            let id: String
+            let claim: String
+            let evidence: [String]
+            let status: String
+            let madeAt: Date
+            let settledAt: Date?
+        }
+        let isEarly: Bool
+        let won: Int
+        let lost: Int
+        let reads: [ReadRow]
+        let bets: [BetRow]
     }
 
     /// One playlist as the mirror publishes it.

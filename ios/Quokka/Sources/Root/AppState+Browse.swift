@@ -38,7 +38,14 @@ extension AppState {
     @discardableResult
     func addToPlaylist(_ playlistID: Int64, itemIDs: [Int64]) -> Int {
         guard let store else { return 0 }
-        do { return try store.addToPlaylist(playlistID, itemIDs: itemIDs) } catch { report(error); return 0 }
+        do {
+            let added = try store.addToPlaylist(playlistID, itemIDs: itemIDs)
+            if added > 0 { recordMind(MindEvent(kind: .addedToPlaylist, itemID: itemIDs.first)) }
+            return added
+        } catch {
+            report(error)
+            return 0
+        }
     }
 
     @discardableResult
