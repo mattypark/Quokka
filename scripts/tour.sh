@@ -11,10 +11,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-OUT="build/screenshots/tour"
+# Parallel sessions each export QUOKKA_LANE (glass, onboarding, backend) so they never share
+# a simulator or a build folder. Unset, everything is exactly as before.
+LANE="${QUOKKA_LANE:-}"
+DERIVED="ios/build${LANE:+-$LANE}"
+OUT="build/screenshots/tour${LANE:+-$LANE}"
 BUNDLE_ID="com.matthewpark.quokka"
 APP_GROUP="group.com.matthewpark.quokka"
-DEVICE_NAME="Quokka Sim"
+DEVICE_NAME="Quokka Sim${LANE:+ $LANE}"
 IMPORTS=0
 [[ "${1:-}" == "--imports" ]] && IMPORTS=1
 
@@ -33,8 +37,8 @@ trap 'echo "==> shutting down $DEVICE_NAME"; xcrun simctl shutdown "$DEVICE" 2>/
 echo "==> building"
 (cd ios && xcodegen generate >/dev/null)
 xcodebuild -project ios/Quokka.xcodeproj -scheme Quokka -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath ios/build build 2>&1 | grep -E "error:|BUILD" || true
-APP=ios/build/Build/Products/Debug-iphonesimulator/Quokka.app
+  -derivedDataPath "$DERIVED" build 2>&1 | grep -E "error:|BUILD" || true
+APP="$DERIVED"/Build/Products/Debug-iphonesimulator/Quokka.app
 [[ -d "$APP" ]] || { echo "no Quokka.app was produced" >&2; exit 1; }
 
 echo "==> booting"

@@ -13,6 +13,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
+# Parallel sessions each export QUOKKA_LANE (glass, onboarding, backend) so they never share
+# a simulator or a build folder. Unset, everything is exactly as before.
+LANE="${QUOKKA_LANE:-}"
+DERIVED="ios/build${LANE:+-$LANE}"
 URL="${1:-https://www.tiktok.com/@scout2015/video/6718335390845095173}"
 # The platform the app should transcribe, read from the link's host.
 case "$URL" in
@@ -23,14 +27,15 @@ case "$URL" in
   *) echo "only Instagram, TikTok, Reddit or YouTube links" >&2; exit 1 ;;
 esac
 BUNDLE_ID="com.matthewpark.quokka"
-DEVICE=$(xcrun simctl list devices | grep "Quokka Sim (" | grep -oE "[0-9A-F-]{36}" | head -1)
-[[ -n "$DEVICE" ]] || { echo "no 'Quokka Sim' -- run scripts/tour.sh once to create it" >&2; exit 1; }
+DEVICE_NAME="Quokka Sim${LANE:+ $LANE}"
+DEVICE=$(xcrun simctl list devices | grep "$DEVICE_NAME (" | grep -oE "[0-9A-F-]{36}" | head -1)
+[[ -n "$DEVICE" ]] || { echo "no "$DEVICE_NAME" -- run scripts/tour.sh once to create it" >&2; exit 1; }
 OUT="build/e2e"
 rm -rf "$OUT" && mkdir -p "$OUT"
 LOGPID=""
 trap '[[ -n "$LOGPID" ]] && kill "$LOGPID" 2>/dev/null; xcrun simctl shutdown "$DEVICE" 2>/dev/null; echo "==> simulator shut down"' EXIT INT TERM HUP
 
-APP=ios/build/Build/Products/Debug-iphonesimulator/Quokka.app
+APP="$DERIVED"/Build/Products/Debug-iphonesimulator/Quokka.app
 [[ -d "$APP" ]] || { echo "no build -- run scripts/tour.sh first" >&2; exit 1; }
 
 echo "==> worker"
