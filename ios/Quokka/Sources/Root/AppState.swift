@@ -20,8 +20,33 @@ final class AppState {
     /// data and have no business in the database.
     private(set) var lastProbe: [InboxDrain.Drained] = []
 
+    /// The worker's config as this device last read it. One store for the whole app, so the
+    /// transcript ladder and the connect switch never disagree about what is switched on.
+    private(set) var resolverConfig: ResolverConfig = .failClosed
+    /// A connection's state once the person has acted on it -- connecting, failed. Written only
+    /// by `AppState+Connect`; absent means the config's offer stands.
+    var connectionOverrides: [ConnectablePlatform: ConnectionState] = [:]
+
+    /// Who this person is as a creative (`docs/MIND.md`). Nil until first built, and when the
+    /// store could not open. Written only by `AppState+Mind.refreshMind`.
+    var mind: CreativeMind?
+
+    /// Every save with a route to its words gets transcribed and broken down without a tap.
+    /// Persisted, default on. Stored rather than read through `UserDefaults` so a toggle bound
+    /// to it redraws -- observation only sees stored properties.
+    var autoBreakdown: Bool = AppState.storedAutoBreakdown() {
+        didSet { UserDefaults.standard.set(autoBreakdown, forKey: Self.autoBreakdownKey) }
+    }
+
+    private static let autoBreakdownKey = "quokkaAutoBreakdown"
+
+    private static func storedAutoBreakdown() -> Bool {
+        UserDefaults.standard.object(forKey: autoBreakdownKey) as? Bool ?? true
+    }
+
     private let inbox = InboxDrain()
     private let mirror = LibraryMirror()
+    private let configStore = TranscriptConfigStore()
     let logger = Logger(subsystem: "com.matthewpark.quokka", category: "state")
     private(set) var store: QuokkaStore?
     private var fetcher: ThumbnailFetcher?
@@ -36,7 +61,7 @@ final class AppState {
             let store = try QuokkaStore.standard()
             self.store = store
             fetcher = ThumbnailFetcher(store: store)
-            transcripts = TranscriptQueue(store: store)
+            transcripts = TranscriptQueue(store: store, config: configStore)
             loader = ThumbnailLoader(store: store)
         } catch {
             storeFailure = error.localizedDescription
@@ -47,6 +72,7 @@ final class AppState {
     /// Called on launch and every foreground. The share extension writes while the app is not
     /// running, so this is the only moment saves actually arrive.
     func drainInbox() {
+        refreshResolverConfig()
         let drained = inbox.drain()
         lastProbe = drained.filter { !$0.probe.isEmpty }
 
@@ -83,9 +109,19 @@ final class AppState {
             try reload()
             enrich()
             transcribe()
+            refreshMind()
         } catch {
             storeFailure = error.localizedDescription
             logger.error("Write failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// Reads the worker's config into `resolverConfig`. The store serves its cache and refreshes
+    /// behind the caller when it is stale, so this is cheap on every foreground.
+    func refreshResolverConfig() {
+        Task { [weak self, configStore] in
+            let config = await configStore.current()
+            self?.resolverConfig = config
         }
     }
 
@@ -160,7 +196,11 @@ final class AppState {
         transcription = Task { [weak self] in
             let produced = await transcripts.run()
             guard !Task.isCancelled, produced > 0 else { return }
-            await MainActor.run { try? self?.reload() }
+            await MainActor.run {
+                try? self?.reload()
+                // A new transcript is a new breakdown, and breakdowns are what reads count.
+                self?.refreshMind()
+            }
         }
     }
 
