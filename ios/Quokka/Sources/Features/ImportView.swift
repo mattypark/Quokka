@@ -5,13 +5,14 @@ import QuokkaEngine
 
 /// Bringing an Instagram history into Quokka.
 ///
-/// Three steps, each of which has to be legible on its own, because this is the one screen a
-/// person uses once and never returns to: choose the folder, choose which conversation, import.
+/// The one screen a person uses once and never returns to, so the instructions mirror
+/// Instagram's own screens word for word and each step is one thing to tap. Then: choose the
+/// export, choose which conversation, import.
 struct ImportView: View {
     @Environment(AppState.self) private var state
     @Environment(\.dismiss) private var dismiss
 
-    @State private var pickingFolder = false
+    @State private var picking = false
     @State private var root: URL?
     @State private var contents: ExportScanner.Contents?
     @State private var selectedThread: InstagramExport.Thread?
@@ -53,7 +54,7 @@ struct ImportView: View {
         }
         .tint(Label.primary)
         .fileImporter(
-            isPresented: $pickingFolder,
+            isPresented: $picking,
             // The .zip Meta actually hands you, or the folder if you already expanded it.
             // ExportScanner reads either, so whichever one is in Files is the right one --
             // and nobody has to find "Uncompress" in a context menu first.
@@ -69,35 +70,48 @@ struct ImportView: View {
     // MARK: - Steps
 
     private var instructions: some View {
-        VStack(alignment: .leading, spacing: Space.roomy) {
-            HStack(alignment: .bottom, spacing: Space.base) {
-                Text("Bring your Instagram history in")
+        VStack(alignment: .leading, spacing: Space.loose) {
+            VStack(alignment: .leading, spacing: Space.snug) {
+                Text("Bring in your Instagram")
                     .font(Type.title(24))
                     .foregroundStyle(Label.primary)
+                Text("Instagram can make you a file of everything you’ve saved, liked and sent yourself. Quokka reads that file. It never signs in to Instagram and never sees your password.")
+                    .font(Type.body)
+                    .foregroundStyle(Label.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            Text("Everything you have ever sent yourself, saved, or liked — in one pass. Quokka reads the file Instagram gives you. It never signs in to your account and never touches your DMs directly.")
-                .font(Type.body)
-                .foregroundStyle(Label.secondary)
+            StepCard(number: 1, title: "Ask Instagram for the file") {
+                StepLine(text: "Instagram → your profile → ☰ → **Accounts Center**")
+                StepLine(text: "**Your information and permissions** → **Export your information** → **Create export**")
+                StepLine(text: "Pick your account, then **Export to device**")
+            }
 
-            VStack(alignment: .leading, spacing: Space.base) {
-                Step(number: 1, text: "Instagram app → your profile → the ☰ menu → **Accounts Centre** → **Your information and permissions** → **Download your information**.")
-                Step(number: 2, text: "Request a download of **Instagram only**. Choose **JSON**, not HTML — Quokka cannot read HTML. Date range: **All time**.")
-                Step(number: 3, text: "Instagram emails a link, usually within a few hours. Download the zip on your phone.")
-                Step(number: 4, text: "In **Files**, long-press the zip and tap **Uncompress**.")
-                Step(number: 5, text: "Come back here and choose that unzipped folder.")
+            StepCard(number: 2, title: "Set it up like this") {
+                VStack(spacing: 0) {
+                    SettingRow(name: "Customize information", value: "All available information")
+                    SettingRow(name: "Date range", value: "All time")
+                    SettingRow(name: "Format", value: "JSON", note: "Not HTML. Quokka can’t read HTML.")
+                    SettingRow(name: "Media quality", value: "Low", note: "A much smaller download.", last: true)
+                }
+                StepLine(text: "Tap **Start export** and enter your password.")
+            }
+
+            StepCard(number: 3, title: "Download it when it’s ready") {
+                StepLine(text: "Instagram emails you, usually within a few hours. A big account can take a day or more.")
+                StepLine(text: "Go back to **Export your information**, tap **Download**, and save the .zip to Files. The download lasts 4 days.")
+            }
+
+            StepCard(number: 4, title: "Bring it here") {
+                StepLine(text: "Tap below and pick the .zip. No need to unzip it.")
             }
 
             Button {
-                pickingFolder = true
+                picking = true
             } label: {
-                Text(scanning ? "Reading…" : "Choose the folder")
-                    .font(Type.control)
-                    .foregroundStyle(Label.onInverse)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Space.base)
-                    .background(Label.primary, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                FilledPill(title: scanning ? "Reading…" : "Choose the .zip", icon: "doc.zipper", tone: .ink)
             }
+            .buttonStyle(PressStyle())
             .disabled(scanning)
         }
     }
@@ -131,46 +145,62 @@ struct ImportView: View {
     @ViewBuilder
     private func chooser(_ contents: ExportScanner.Contents) -> some View {
         VStack(alignment: .leading, spacing: Space.roomy) {
-            Text("Which conversation?")
+            Text(contents.threads.isEmpty ? "What to bring in" : "Which conversation?")
                 .font(Type.title(24))
                 .foregroundStyle(Label.primary)
 
-            if contents.threads.isEmpty {
-                Text("No conversations with shared posts turned up in that folder. Check it is the unzipped export and that you chose JSON rather than HTML.")
+            if contents.isEmpty {
+                // Not "your account is empty": nearly always the wrong file, or an HTML export.
+                Text("Nothing Quokka can read was in there. Pick the .zip Instagram sent you, and check its format was JSON, not HTML.")
                     .font(Type.body)
                     .foregroundStyle(Label.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button { picking = true } label: {
+                    FilledPill(title: "Choose another file", icon: "doc.zipper", tone: .ink)
+                }
+                .buttonStyle(PressStyle())
             } else {
-                Text("Sorted by how many posts each holds. The account you send reels to is almost certainly at the top.")
-                    .font(Type.caption)
-                    .foregroundStyle(Label.secondary)
+                if !contents.threads.isEmpty {
+                    Text("Sorted by how many posts each holds. The account you send reels to is almost certainly at the top.")
+                        .font(Type.caption)
+                        .foregroundStyle(Label.secondary)
 
-                VStack(spacing: Space.tight) {
-                    ForEach(contents.threads.prefix(12)) { thread in
-                        ThreadRow(thread: thread, selected: selectedThread?.id == thread.id) {
-                            selectedThread = selectedThread?.id == thread.id ? nil : thread
+                    VStack(spacing: Space.tight) {
+                        ForEach(contents.threads.prefix(12)) { thread in
+                            ThreadRow(thread: thread, selected: selectedThread?.id == thread.id) {
+                                selectedThread = selectedThread?.id == thread.id ? nil : thread
+                            }
                         }
                     }
                 }
 
-                Toggle(isOn: $includeSaved) {
-                    Text("Also import Saved (\(contents.savedCount))").font(Type.body)
+                // Shown whenever there is something in them, conversations or not: an export
+                // without DMs still has Saved and Liked worth bringing in.
+                if contents.savedCount > 0 {
+                    Toggle(isOn: $includeSaved) {
+                        Text("Also import Saved (\(contents.savedCount))").font(Type.body)
+                    }
                 }
-                Toggle(isOn: $includeLiked) {
-                    Text("Also import Liked (\(contents.likedCount))").font(Type.body)
+                if contents.likedCount > 0 {
+                    Toggle(isOn: $includeLiked) {
+                        Text("Also import Liked (\(contents.likedCount))").font(Type.body)
+                    }
                 }
             }
 
-            Button {
-                runImport()
-            } label: {
-                Text(importing ? "Importing…" : "Import")
-                    .font(Type.control)
-                    .foregroundStyle(Label.onInverse)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Space.base)
-                    .background(Label.primary, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+            if !contents.isEmpty {
+                Button {
+                    runImport()
+                } label: {
+                    Text(importing ? "Importing…" : "Import")
+                        .font(Type.control)
+                        .foregroundStyle(Label.onInverse)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Space.base)
+                        .background(Label.primary, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                }
+                .disabled(importing || (selectedThread == nil && !includeSaved && !includeLiked))
             }
-            .disabled(importing || (selectedThread == nil && !includeSaved && !includeLiked))
         }
         .tint(Label.primary)
     }
@@ -232,21 +262,76 @@ struct ImportView: View {
     }
 }
 
-private struct Step: View {
+/// One numbered step: a black numeral, what it achieves, then the taps.
+private struct StepCard<Content: View>: View {
     let number: Int
+    let title: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        Card(padding: Space.roomy) {
+            VStack(alignment: .leading, spacing: Space.base) {
+                HStack(spacing: Space.snug) {
+                    Text("\(number)")
+                        .font(Type.meta(13))
+                        .foregroundStyle(Label.onInverse)
+                        .frame(width: 24, height: 24)
+                        .background(Surface.inverse, in: Circle())
+                    Text(title)
+                        .font(Type.bodyEmphasis)
+                        .foregroundStyle(Label.primary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                content
+            }
+        }
+    }
+}
+
+/// One tap or one fact, with Instagram's own words in bold so they can be matched on its screen.
+private struct StepLine: View {
     let text: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: Space.base) {
-            Text("\(number)")
-                .font(Type.meta(11))
-                .foregroundStyle(Label.tertiary)
-                .frame(width: 16, alignment: .leading)
-            Text(.init(text))
-                .font(Type.caption)
-                .foregroundStyle(Label.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        Text(.init(text))
+            .font(Type.body)
+            .foregroundStyle(Label.primary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A row laid out the way Instagram lays out the export's settings: its name, then what to set.
+private struct SettingRow: View {
+    let name: String
+    let value: String
+    var note: String?
+    var last = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.base) {
+                Text(name)
+                    .font(Type.body)
+                    .foregroundStyle(Label.secondary)
+                Spacer(minLength: Space.snug)
+                Text(value)
+                    .font(Type.bodyEmphasis)
+                    .foregroundStyle(Label.primary)
+                    .multilineTextAlignment(.trailing)
+            }
+            if let note {
+                Text(note)
+                    .font(Type.caption)
+                    .foregroundStyle(Label.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
+        .padding(.vertical, Space.base)
+        .overlay(alignment: .bottom) {
+            if !last { Rectangle().fill(Surface.hairline).frame(height: Stroke.thin) }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

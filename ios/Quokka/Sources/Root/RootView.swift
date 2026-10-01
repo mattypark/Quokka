@@ -75,6 +75,7 @@ struct RootView: View {
             state.transcribeIfRequested()
             await demoTransitionIfRequested()
             await demoPassageIfRequested()
+            await openImportIfRequested()
         }
     }
 
@@ -274,6 +275,15 @@ struct RootView: View {
         openFromHome(.item(id))
         try? await Task.sleep(for: .seconds(3))
         backToHome()
+        #endif
+    }
+
+    /// Opens the import sheet for screenshot runs. DEBUG-only; `-quokkaSheet import`.
+    private func openImportIfRequested() async {
+        #if DEBUG
+        guard UserDefaults.standard.string(forKey: "quokkaSheet") == "import" else { return }
+        try? await Task.sleep(for: .milliseconds(600))
+        importing = true
         #endif
     }
 
