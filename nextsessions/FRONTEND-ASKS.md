@@ -136,3 +136,19 @@ happens on the Mac and lands on the next launch. Copy should not promise it is i
 
 Requires **"Let Claude read your library"** in settings — the mirror is off by default, and
 without it none of this exists.
+
+## 11. Feedback said against your own saves, on a video's page (backend, 2026-10-01)
+
+`state.patternFeedback(forItem: id) -> [PatternNote]` is up to three sentences comparing this
+video's breakdown with what the person usually saves. Each has a stable `id` and a `sentence`.
+Examples, word for word:
+
+- "Opens the way you like — 7 of the 10 you broke down ask a question."
+- "Faster than you usually save: 190 words a minute against your 150."
+- "It does what most of your saves don’t: “Ends with an ask” — only 2 of 9 do."
+- "It skips “Hook lands in 3 seconds”, which 8 of your 9 saves do."
+
+It is **empty** while the Mind is early (fewer than 3 breakdowns) and when the video has no
+transcript yet. Show nothing in that case rather than a placeholder. It belongs near the top of
+the Breakdown, above the checks, because this is the part that is about *you*. Every sentence is
+a count, so no "AI" label is needed. Rules, not a model.
