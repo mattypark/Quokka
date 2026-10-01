@@ -168,6 +168,10 @@ choice is Matthew's. Whichever lands, `InboxDrain` needs one new rule: an image 
 (section 5), so what is left is the adapter conforming `QuokkaStore` to `TranscriptReading`. The
 new breakdown page does not wait on it -- it reads the store directly.
 
+> **Closed by backend, 2026-10-01:** no view takes a `TranscriptReading` any more (the idea page
+> was rebuilt in `4d17994` and reads `AppState` directly), so the adapter would be dead code and
+> was not built. `Features/TranscriptAccess.swift` is unused; deleting it is Glass's call.
+
 ## 8. A narrative on top of the breakdown, eventually
 
 `Breakdown` is rules and must stay the thing the checks rest on. A short written read -- "why this
