@@ -152,3 +152,81 @@ It is **empty** while the Mind is early (fewer than 3 breakdowns) and when the v
 transcript yet. Show nothing in that case rather than a placeholder. It belongs near the top of
 the Breakdown, above the checks, because this is the part that is about *you*. Every sentence is
 a count, so no "AI" label is needed. Rules, not a model.
+
+
+---
+
+# Handoff: Glass → Frontend (2026-10-01)
+
+Quokka is back to two sessions. The Glass lane (tokens, `Glass*`, Chrome, TabBar, RootView,
+every screen) moves to the single Frontend session. Everything Glass did is committed; nothing
+is in flight.
+
+## Commits
+
+| Hash | What |
+|---|---|
+| `8a6f522` | `QuokkaDesign/GlassTokens.swift`: `Glass.smoke` / `.frost` / `.sky` + `GlassTint`, `Type.tab`, legacy note on `Sky.glass` |
+| `99ce6ad` | `Chrome.swift`: glass `CircleGlyph(onSky:)` and `GlassPill`, `GlassGroup`, `.glassCard()`, `PressStyle(scales:)`. `ItemTile`: field-grey + photo glyph instead of a white hole |
+| `14a6096` | `TabBar.swift`: smoked glass, icon + word, sliding white highlight |
+| `20b4729` | `HomeView.swift`: hello 40pt higher, clear-glass pills and gear, white-glass Ready and waiting cards, 3 waiting rows |
+| `21f80a9` | `.gitignore`: `build-*/`, so the per-lane build folders never get added |
+| `9d575ec` | `docs/DESIGN.md`: tokens as they shipped |
+
+## Waiting on Matthew
+
+1. **OK on glass Home + tab bar.** Board: `build/screenshots/glass-compare.png` (Before · 17 Pro,
+   Glass · 16e / 17 Pro / 17 Pro Max; rows: top, wall, empty). Nothing else gets glass until he
+   says go or names a tweak (glass strength, how dark the bar is, tab words).
+2. **Delete `Features/TranscriptAccess.swift`.** It has no callers (backend closed §7 and
+   reworded its last comment in 98cb979). It stays until he OKs the delete.
+
+## Remaining order (was Glass's)
+
+1. After his OK: glass across Library, Studio, a video's Breakdown / Transcript / Save,
+   playlist, idea, settings, import, add-a-link, then the share card. `CircleGlyph(ink:)` (the
+   idea page's share) is still solid black. Decide it there.
+2. **§11 `patternFeedback`** at the top of the Breakdown, above the checks, on **solid white**
+   (read closely). Empty list → nothing, no placeholder, no AI label.
+3. **For you → the Mind** (`state.mind`: `bets` open first then settled, `won` / `lost`;
+   `state.notMe(id)` on every read and bet; lost bets visible). One open bet on Home's sky, plus
+   a moment when one settles.
+4. **Settings**: `state.connections` rows (both `.unavailable` with the backend's sentence;
+   Instagram says "professional accounts" once live) and the `autoBreakdown` toggle.
+5. **EmptyNote + share card → `QuokkaBuddy`**, default `.hands` build, never `.limbs`, after
+   Matthew picks line or ink.
+6. If Matthew picks `web/` for the vendor privacy/terms page (`docs/CONNECT.md`), it's a
+   frontend page and the backend drafts the text.
+
+## Sims and folders
+
+- Simulators: `Quokka Sim glass` (17 Pro), `Quokka Sim glass 16e`, `Quokka Sim glass Max`. All
+  shut down. Build folder `ios/build-glass` (gitignored now).
+- Shots: `build/screenshots/glass-before/`, `glass-after/{16e,17pro-v3,promax}/`, drain frames
+  in `glass-after/17pro/drain-sheet.png`. Use the `device-board` skill for every hand-off, with
+  Before on all three sizes.
+- To keep a sim's data between shots, `simctl install` over the app without uninstalling. A
+  fresh sim needs `node scripts/seed-inbox.mjs`, then a launch with `-quokkaAddLinks "<tour.sh
+  LINKS>"` and about 75s for real pictures.
+
+## Gotchas
+
+- **SwiftUI already has a `Glass` type.** The tokens extend it. Never declare a `Glass` enum.
+- **Package floor is iOS 18 / macOS 14**, so `GlassTokens` is `@available(iOS 26, macOS 26)`.
+  App code calls it freely; inside `QuokkaDesign`, guard it. Prove it with `swift build` in
+  `ios/QuokkaDesign`.
+- **Light-mode `.regular` glass on the sky goes pale cyan**, and white type on it measured
+  3.2:1. Hence `Glass.sky` (`.clear` + `Sky.top` at 0.6 → 5.5:1). The tab bar needs
+  `.environment(\.colorScheme, .dark)` to read as smoke.
+- **Don't nest glass for a highlight.** In a container the shapes merge and the highlight
+  vanishes. It's a white 0.16 fill with `matchedGeometryEffect`.
+- **Glass controls use `PressStyle(scales: false)`**, because interactive glass answers the
+  touch already.
+- **Glass on flat paper reads grey.** Keep `Card` solid on paper, and use `.glassCard()` only
+  over the sky or pictures. Transcripts, evidence and pattern feedback stay on solid surfaces.
+- **Measure contrast from screenshot pixels** at the worst spot behind the glass. The numbers
+  are in `docs/DESIGN.md`.
+- **The drain snapshot (`drawHierarchy`) keeps glass**, verified by recording with
+  `-quokkaDemoTransition YES`. Re-check it if the bar or the sky changes.
+- **Fresh sims may shoot before YouTube thumbnails arrive**, so text or dark tiles appear in the
+  Ready cards. That's an honest loading state, not a bug.
