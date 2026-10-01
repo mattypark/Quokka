@@ -19,6 +19,9 @@ public struct ResolverConfig: Codable, Sendable, Equatable {
     public var enabledRungs: Set<TranscriptRung>
     /// Rung 2's per-platform extraction rules.
     public var rules: [ResolverRule]
+    /// Platforms whose own-account connect is switched on. Absent means none, so a worker that
+    /// predates connect -- and `failClosed` -- offers neither.
+    public var connections: Set<ConnectablePlatform>
     /// When this device last got a config. Nil for the built-in fallback.
     public var fetchedAt: Date?
 
@@ -26,12 +29,29 @@ public struct ResolverConfig: Codable, Sendable, Equatable {
         version: Int,
         enabledRungs: Set<TranscriptRung>,
         rules: [ResolverRule] = [],
+        connections: Set<ConnectablePlatform> = [],
         fetchedAt: Date? = nil
     ) {
         self.version = version
         self.enabledRungs = enabledRungs
         self.rules = rules
+        self.connections = connections
         self.fetchedAt = fetchedAt
+    }
+
+    /// Decoded with defaults, so every config already cached on a device still loads.
+    ///
+    /// `connections` is read as strings and filtered: a worker that later names a platform this
+    /// build has never heard of must cost that one entry, not the whole config -- a failed
+    /// decode drops the device to rung 0 with nothing on screen to say why.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        enabledRungs = try c.decode(Set<TranscriptRung>.self, forKey: .enabledRungs)
+        rules = try c.decodeIfPresent([ResolverRule].self, forKey: .rules) ?? []
+        let named = try c.decodeIfPresent([String].self, forKey: .connections) ?? []
+        connections = Set(named.compactMap(ConnectablePlatform.init(rawValue:)))
+        fetchedAt = try c.decodeIfPresent(Date.self, forKey: .fetchedAt)
     }
 
     /// What the app runs on when it has never reached the worker, or got something it could
