@@ -237,6 +237,18 @@ final class QuokkaStore: Sendable {
                 """)
         }
 
+        migrator.registerMigration("v11-profile") { db in
+            // The onboarding answers. One row, because one phone is one person -- the CHECK
+            // makes a second row impossible rather than merely unexpected. Selections are JSON
+            // for the same reason tags are: the question set belongs to the onboarding lane and
+            // changes with copy, and a column per question would need a migration per edit.
+            try db.create(table: "profile") { t in
+                t.primaryKey("id", .integer).check { $0 == 1 }
+                t.column("selections", .text).notNull()
+                t.column("onboardedAt", .datetime)
+            }
+        }
+
         return migrator
     }
 
