@@ -1,4 +1,8 @@
-# What the backend needs from a screen
+# What the other lanes need from Glass
+
+> Since 2026-10-01 this file is for the **Glass** session (`docs/SESSION-FRONTEND.md`), from
+> Backend or Onboarding. Asks to Onboarding go in `ONBOARDING-ASKS.md`. Items below written
+> before that date came from the backend; those touching onboarding (§5) now belong to Onboarding.
 
 > **Already changed in your lane, two lines, sorry:** `ImportView`'s `allowedContentTypes`
 > was `[.folder]` and is now `[.zip, .folder]`. Without it the archive reader is unreachable

@@ -1,5 +1,8 @@
 # What the frontend needs from the engine
 
+> Since 2026-10-01 asks here come from either frontend lane, Glass or Onboarding. The
+> seams both are waiting on are in `docs/CONTRACTS.md`.
+
 Written by the frontend session, and the mirror of [`FRONTEND-ASKS.md`](FRONTEND-ASKS.md).
 **Nothing here has been built** -- except section 5, which the frontend wrote and flags for review. `QuokkaEngine`, `QuokkaStore` and `Services/` are the backend
 session's, and reaching into them mid-session is how two people end up with the same file open.

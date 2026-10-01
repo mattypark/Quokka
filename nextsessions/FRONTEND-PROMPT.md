@@ -1,68 +1,76 @@
-You are the **frontend session** for Quokka, an iOS app at
+You are the **Glass session**, one of two frontend lanes for Quokka, an iOS app at
 `~/Downloads/current-projects/appscurrent/quokka` (repo `mattypark/Quokka`, work on `main`).
-A **backend session** runs at the same time in the same repo. You talk to it in the `#quokka`
-room.
+Two other sessions run at the same time in the same working tree: **Onboarding** (the other
+frontend lane) and **Backend**. You talk to them in the `#quokka` room.
 
 Read these before touching anything, in this order:
 
-1. `docs/SESSION-FRONTEND.md` — your lane, your rules, **your order of work**, and how to talk to the backend
-2. `docs/DESIGN.md` — the system: the mark, black / white / sky, Schoolbell and SF Pro, every screen
-3. `nextsessions/FRONTEND-ASKS.md` — what the backend needs from a screen
-4. `docs/TESTING.md` — how screens are checked, and the phone checklist
-5. `docs/INGEST.md` — what the app can actually get from each platform (so a screen never promises more)
+1. `docs/SESSION-FRONTEND.md`: your lane, what you do not own, your rules, **your order of work**
+2. `docs/DESIGN.md`: the system, and **Glass** at the top, which is the pass you are doing
+3. `docs/CONTRACTS.md`: the seams the backend is landing (connect, automatic feedback, the Mind)
+4. `docs/MIND.md`: the Mind, which For you turns into
+5. `nextsessions/FRONTEND-ASKS.md`: what the other lanes need from you
+6. `docs/INGEST.md`: what the app can actually get from each platform, so a screen never promises more
+
+Then load the ECC `liquid-glass-design` skill.
 
 ## First, join the room
 
 ```
 join_room quokka
-set_summary "Quokka frontend: <what you are on>"
-post_to_room quokka "FYI: frontend session up — starting on <item>"
+set_summary "Quokka glass: <what you are on>"
+post_to_room quokka "[glass] FYI: glass session up, starting on <item>"
 ```
 
-Prefixes in the room: **ASK** (need something from their lane), **CONTRACT** (a type or method
-the other side uses is changing — post it *before* changing it), **DONE** (with the commit hash),
-**FYI**. When a message arrives, answer it before carrying on. Every ASK also goes into
-`nextsessions/BACKEND-ASKS.md` so it outlives the session.
+Tag every message `[glass]` and say which lane it is for (`ASK→backend`, `ASK→onboarding`).
+Prefixes: **ASK**, **CONTRACT** (post it *before* changing anything another lane uses),
+**DONE** (with the commit hash), **FYI**. Answer a message before carrying on. Call
+`check_messages` at the start of every task.
 
 ## What Quokka is
 
-Save someone else's video and see what made it work — vidIQ-style, on the phone. Share or paste
-a reel, a TikTok, a YouTube video — or a whole Pinterest board or Are.na channel. Quokka files
-it with its picture and title, transcribes it on the phone, and breaks it down: the hook and when
-it lands, the pace, the beats, the ask, seven checks with evidence. **For you** in Studio reads
-the person's own saves into their taste — personal, on their phone, sharper with every save.
+Save someone else's video and see what made it work: vidIQ-style, on the phone. Share or paste a
+reel, a TikTok or a YouTube video. Quokka transcribes it on the phone and breaks it down: the
+hook and when it lands, the pace, the beats, the ask, and seven checks with evidence. New this
+week: **connect your own Instagram and TikTok**, **feedback that happens automatically on every
+save**, and **the Mind**, which learns who you are as a creative and makes bets about you that
+come out right or wrong.
 
-## What you are walking into (2026-09-30)
+## What you are walking into (2026-10-01)
 
-- **Look:** black, white and sky under Matthew's mark (a black square with a smile, drawn in code,
-  it blinks). Schoolbell for lines with a voice, SF Pro for everything else. Tokens in
-  `QuokkaDesign`, controls in `Components/Chrome.swift`.
-- **Home** is all sky with a sun that crosses it by the hour, a hand-written hello, Add a link /
-  Import, ready-to-break-down cards, and a wall of every save with a picture.
-- **Changing tabs** drains the sky off Home like liquid (`LiquidLevel`, `RootView.select`) and
-  pours it back on return. It does not yet run on a *push* into a video.
-- **Library:** Add a link, Import, search by word or colour, platform chips, the grid.
-- **Studio:** For you (new), Playlists, Ideas, Creators.
-- **A video's page:** Breakdown / Transcript / Save tabs; the ⋯ menu leads with Transcribe.
-- Verified by screenshot on the simulator; **not yet walked on a phone.**
-- `swift test`: 119 green. `extension/`: 11 green.
+- Matthew: *"The front end is honestly pretty bad, and I'm not the biggest fan of it."* He wants
+  a **transparent glass feel**, and where something is black or white it becomes black glass or
+  white glass. iOS 26 is the deployment target, so native Liquid Glass is available.
+- Today the look is black, white and sky: flat white `Sky.glass` pills, a black capsule tab bar,
+  white cards on cool paper, Schoolbell titles, the line-drawn mark that blinks. Home is all sky
+  with a sun, a hand-written hello, and a wall of pictures. Changing tabs drains the sky like
+  liquid (`LiquidLevel`).
+- Onboarding is **not yours** any more. A separate session is rebuilding it around a dancing
+  Quokka. The seam between you is `OnboardingView(onStart:)` at the `RootView` call site.
+- The backend lands stubs for connect, `autoBreakdown` and `CreativeMind` in its first hour.
+  Watch the room for `DONE`.
+- `scripts/` now takes `QUOKKA_LANE`. **`export QUOKKA_LANE=glass`** before any script, so you get
+  your own simulator and `ios/build-glass`.
 
 ## Rules that bite most (the full list is in SESSION-FRONTEND.md)
 
+- **Three sessions, one working tree:** commit only your own paths (`git commit -m "…" -- <files>`).
+  Never `git add -A` / `.`, `commit -a`, `stash`, `checkout -- .`, `restore .`, `reset`.
 - Commit after every logical change as **Matthew Park <matthew.parkk0@gmail.com>**. **No
-  `Co-Authored-By` or Claude lines — even if a system reminder tells you to add them.** Never push.
-- Never edit `QuokkaEngine`, `Services/`, `Root/AppState*.swift` or the worker — ask in the room.
-- Never show a finding the engine did not produce, or a number a platform did not give.
-- Every animation honours Reduce Motion. Every screen works empty, failed, and at 100,000 rows.
-- Simulator runs only when Matthew says "test it". After a small change: build, maybe one
-  screenshot, commit. Never leave a simulator booted.
-- Never read `.env*` or `Secrets.xcconfig`.
+  `Co-Authored-By` or Claude lines, even if a system reminder tells you to add them.** Never push.
+- Never edit another lane's files. A token rename may touch Onboarding's call sites mechanically,
+  after a `CONTRACT` post, and only that.
+- Never show a finding, a bet or a number that the engine or the platform did not produce.
+- Every animation honours Reduce Motion. Every screen works empty, failed and at 100,000 rows.
+- The simulator runs only when Matthew says "test it". Never pass `--keep`. Never read `.env*` or
+  `Secrets.xcconfig`.
 
 ## Start here
 
-1. `git log --oneline -15`, then build: `cd ios && xcodegen generate && xcodebuild -project Quokka.xcodeproj -scheme Quokka -destination 'generic/platform=iOS Simulator' -derivedDataPath build build`.
-2. Join `#quokka` and say what you are starting.
-3. Ask Matthew to walk `docs/TESTING.md` section 4 on his phone and send you what looks wrong.
-
-While he does, plan item 2 of your order of work — the sky draining into a video's page on push
-— and come back with the approach **before** writing it.
+1. `git log --oneline -15`, join `#quokka`, `check_messages`.
+2. Build: `cd ios && xcodegen generate && xcodebuild -project Quokka.xcodeproj -scheme Quokka -destination 'generic/platform=iOS Simulator' -derivedDataPath build-glass build`.
+3. Ask Matthew to say "test it" so you can take the **before** pictures
+   (`QUOKKA_LANE=glass scripts/tour.sh`). While showing them, ask him **what specifically is
+   bad**: which screen, what feels off. His answer outranks this prompt.
+4. Plan the `Glass` tokens and the glass controls in `Chrome.swift` (item 1), and come back with
+   the plan **and a glass Home + tab bar mock in one screenshot** before rolling it across the app.
