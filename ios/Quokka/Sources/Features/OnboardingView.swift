@@ -10,6 +10,22 @@ struct OnboardingView: View {
     let onStart: () -> Void
 
     var body: some View {
+        #if DEBUG
+        // `-quokkaBuddyStage dance|moves|poses|live` swaps the welcome for a contact sheet of
+        // the dancing Quokka, so it can be screenshotted without walking the flow. A fresh
+        // install already lands here, so nothing outside onboarding has to know.
+        if let sheet = UserDefaults.standard.string(forKey: "quokkaBuddyStage")
+            .flatMap(BuddyStage.Sheet.init(rawValue:)) {
+            BuddyStage(sheet: sheet)
+        } else {
+            welcome
+        }
+        #else
+        welcome
+        #endif
+    }
+
+    private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
             QuokkaMark(size: 76, style: .line(Label.onSky), blinks: true)
                 .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
