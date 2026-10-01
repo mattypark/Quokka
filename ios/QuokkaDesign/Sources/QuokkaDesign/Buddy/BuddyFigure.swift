@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The dancing Quokka at one instant: the mark for a head and body, line limbs, square hands
-/// and feet, and a phone.
+/// The dancing Quokka at one instant: the mark for a head and body, square hands, a phone,
+/// and in the `.limbs` build line arms and legs with square feet.
 ///
 /// One `Canvas`, so the whole figure is a single vector drawing that stays sharp from 40pt to
 /// 300pt and redraws cheaply every frame of a dance. The base pose is animatable, so a change
@@ -12,6 +12,7 @@ struct BuddyFigure: View, Animatable {
     /// 1 is open, near 0 is shut, exactly as `MarkEyes`.
     var openness: CGFloat = 1
     var style: QuokkaMark.Style
+    var build: BuddyBuild = .hands
 
     nonisolated var animatableData: AnimatablePair<BuddyRig, CGFloat> {
         get { AnimatablePair(base, openness) }
@@ -23,7 +24,7 @@ struct BuddyFigure: View, Animatable {
 
     var body: some View {
         Canvas { context, size in
-            BuddyDrawing(rig: base + offset, openness: openness, style: style)
+            BuddyDrawing(rig: base + offset, openness: openness, style: style, build: build)
                 .draw(in: &context, size: size)
         }
     }
@@ -38,22 +39,30 @@ private struct BuddyDrawing {
     let rig: BuddyRig
     let openness: CGFloat
     let style: QuokkaMark.Style
+    let build: BuddyBuild
 
-    // The body's side as a share of the frame. Chosen so the phone held straight up, a jump
-    // and the feet all fit inside a square frame without clipping.
-    static let bodyShare: CGFloat = 0.39
-    static let floorInset: CGFloat = 0.02
+    // The body's side as a share of the frame, and how far above the frame's bottom it stands.
+    // Chosen per build so the phone held straight up and a jump fit a square frame without
+    // clipping: legs need the height, a body without them can be drawn bigger.
+    private var bodyShare: CGFloat { build == .limbs ? 0.39 : 0.40 }
+    private var floorInset: CGFloat { build == .limbs ? 0.02 : 0.16 }
+    /// About the eyes' diameter (13.3%) on an arm, so the square hands rhyme with the round
+    /// eyes. A little bigger on their own, where nothing else says they are hands.
+    private var hand: CGFloat { build == .limbs ? 0.14 : 0.17 }
+    /// Without arms the hands keep closer, so they read as the square's own hands rather than
+    /// as loose squares near it.
+    private var reach: CGFloat { build == .limbs ? 1 : 0.72 }
+    /// Where the arms pivot, down the side. Below the smile for real shoulders; higher with no
+    /// arms, so a resting hand hovers beside the middle of the square instead of at its corner.
+    private var shoulderDrop: CGFloat { build == .limbs ? 0.68 : 0.42 }
 
     static let strokeShare: CGFloat = 0.0627
     static let upperArm: CGFloat = 0.34
     static let forearm: CGFloat = 0.30
     static let thigh: CGFloat = 0.28
     static let shin: CGFloat = 0.26
-    /// About the eyes' diameter (13.3%), so the square hands rhyme with the round eyes.
-    static let hand: CGFloat = 0.14
     static let foot: CGFloat = 0.15
-    /// Shoulders sit below the smile, hips just in from the corners.
-    static let shoulderDrop: CGFloat = 0.68
+    /// Hips just in from the corners.
     static let hipInset: CGFloat = 0.27
     static let phoneWidth: CGFloat = 0.29
     static let phoneHeight: CGFloat = 0.58
@@ -69,7 +78,7 @@ private struct BuddyDrawing {
     static let freeSide: CGFloat = -1
 
     func draw(in context: inout GraphicsContext, size: CGSize) {
-        let side = min(size.width, size.height) * Self.bodyShare
+        let side = min(size.width, size.height) * bodyShare
         let stroke = side * Self.strokeShare
         let ink = BuddyInk(style: style)
 
@@ -77,40 +86,57 @@ private struct BuddyDrawing {
         // about that point, so a squash keeps the feet on the ground.
         context.translateBy(
             x: size.width / 2 + rig.sway * side,
-            y: size.height * (1 - Self.floorInset) + rig.lift * side)
+            y: size.height * (1 - floorInset) + rig.lift * side)
         context.rotate(by: .degrees(rig.tilt))
         context.scaleBy(x: flipScale, y: 1 + rig.squash)
 
-        // The longer leg is the one standing, so the body rides on it: bend both knees and the
-        // body sinks instead of the feet lifting off the floor.
-        let freeLeg = legReach(hip: rig.freeHip, knee: rig.freeKnee)
-        let phoneLeg = legReach(hip: rig.phoneHip, knee: rig.phoneKnee)
-        let bodyBottom = -(Self.foot + max(freeLeg, phoneLeg)) * side
+        let bodyBottom = build == .limbs ? standingHeight(side: side) : 0
         let bodyRect = CGRect(x: -side / 2, y: bodyBottom - side, width: side, height: side)
 
         let limb = StrokeStyle(lineWidth: stroke, lineCap: .square, lineJoin: .miter)
+        let handSide = hand * side
 
         // Back to front: legs, the free arm, the body, then the phone and the hand holding it.
-        for (sign, hip, knee) in [(Self.freeSide, rig.freeHip, rig.freeKnee),
-                                  (Self.phoneSide, rig.phoneHip, rig.phoneKnee)] {
-            drawLeg(sign: sign, hip: hip, knee: knee, bodyBottom: bodyBottom,
-                    side: side, stroke: stroke, ink: ink, limb: limb, in: &context)
+        if build == .limbs {
+            for (sign, hip, knee) in [(Self.freeSide, rig.freeHip, rig.freeKnee),
+                                      (Self.phoneSide, rig.phoneHip, rig.phoneKnee)] {
+                drawLeg(sign: sign, hip: hip, knee: knee, bodyBottom: bodyBottom,
+                        side: side, stroke: stroke, ink: ink, limb: limb, in: &context)
+            }
         }
 
         let freeArm = arm(sign: Self.freeSide, shoulder: rig.freeShoulder, elbow: rig.freeElbow,
                           bodyRect: bodyRect, side: side, stroke: stroke)
-        context.stroke(freeArm.path, with: .color(ink.limb), style: limb)
-        context.fill(square(at: freeArm.handCentre, side: Self.hand * side, angle: freeArm.angle),
+        if build == .limbs {
+            context.stroke(freeArm.path, with: .color(ink.limb), style: limb)
+        }
+        context.fill(square(at: freeArm.handCentre, side: handSide, angle: handAngle(freeArm)),
                      with: .color(ink.limb))
 
         drawBody(in: bodyRect, stroke: stroke, side: side, ink: ink, context: &context)
 
         let phoneArm = arm(sign: Self.phoneSide, shoulder: rig.phoneShoulder, elbow: rig.phoneElbow,
                            bodyRect: bodyRect, side: side, stroke: stroke)
-        context.stroke(phoneArm.path, with: .color(ink.limb), style: limb)
+        if build == .limbs {
+            context.stroke(phoneArm.path, with: .color(ink.limb), style: limb)
+        }
         drawPhone(heldBy: phoneArm, side: side, stroke: stroke, ink: ink, in: &context)
-        context.fill(square(at: phoneArm.handCentre, side: Self.hand * side, angle: phoneArm.angle),
+        context.fill(square(at: phoneArm.handCentre, side: handSide, angle: handAngle(phoneArm)),
                      with: .color(ink.limb))
+    }
+
+    /// A hand on an arm turns with the forearm. A hand on its own stays a straight square, the
+    /// same as the body it belongs to.
+    private func handAngle(_ arm: Arm) -> Angle {
+        build == .limbs ? arm.angle : .zero
+    }
+
+    /// How high the legs hold the body. The longer leg is the one standing, so the body rides
+    /// on it: bend both knees and the body sinks instead of the feet lifting off the floor.
+    private func standingHeight(side: CGFloat) -> CGFloat {
+        let freeLeg = legReach(hip: rig.freeHip, knee: rig.freeKnee)
+        let phoneLeg = legReach(hip: rig.phoneHip, knee: rig.phoneKnee)
+        return -(Self.foot + max(freeLeg, phoneLeg)) * side
     }
 
     /// `turn` 0...1 becomes a horizontal scale 1...-1, through zero. Never exactly zero, which
@@ -160,13 +186,13 @@ private struct BuddyDrawing {
         // A short stub from the outline straight out, mitred into the upper arm, so the arm
         // grows out of the square instead of leaving a notch where a rotated cap meets it.
         let anchor = CGPoint(x: sign * (side / 2 - stroke / 2),
-                             y: bodyRect.minY + Self.shoulderDrop * side)
+                             y: bodyRect.minY + shoulderDrop * side)
         let start = CGPoint(x: sign * (side / 2 + stroke / 2), y: anchor.y)
         let upper = direction(shoulder, sign: sign)
-        let joint = start + upper * (Self.upperArm * side)
+        let joint = start + upper * (Self.upperArm * reach * side)
         let forearm = shoulder + elbow
         let lower = direction(forearm, sign: sign)
-        let wrist = joint + lower * (Self.forearm * side)
+        let wrist = joint + lower * (Self.forearm * reach * side)
 
         var path = Path()
         path.move(to: anchor)
@@ -175,9 +201,21 @@ private struct BuddyDrawing {
         path.addLine(to: wrist)
         return Arm(path: path,
                    wrist: wrist,
-                   handCentre: wrist + lower * (Self.hand * side * 0.3),
+                   handCentre: floating(wrist + lower * (hand * side * 0.3),
+                                        sign: sign, bodyRect: bodyRect, side: side),
                    forearm: forearm,
                    angle: .radians(atan2(lower.y, lower.x)))
+    }
+
+    /// With no arm to show where a hand belongs, a hand that lands on the square's edge reads
+    /// as part of the square. Beside the body, it is pushed out to float a hand's width clear.
+    private func floating(_ centre: CGPoint, sign: CGFloat, bodyRect: CGRect, side: CGFloat) -> CGPoint {
+        guard build == .hands else { return centre }
+        let handSide = hand * side
+        let clear = side / 2 + handSide
+        let besideBody = centre.y > bodyRect.minY - handSide / 2 && centre.y < bodyRect.maxY + handSide / 2
+        guard besideBody, sign * centre.x < clear else { return centre }
+        return CGPoint(x: sign * clear, y: centre.y)
     }
 
     private func drawLeg(sign: CGFloat, hip: CGFloat, knee: CGFloat, bodyBottom: CGFloat,
@@ -218,7 +256,16 @@ private struct BuddyDrawing {
         // Turning the phone narrows it, to a sliver side-on; it never vanishes.
         let facing = abs(1 - 2 * rig.phoneTurn)
         let width = Self.phoneWidth * side * max(facing, 0.14)
-        let centre = arm.handCentre + up * (height * Self.grip)
+        let centre: CGPoint
+        switch build {
+        case .limbs:
+            centre = arm.handCentre + up * (height * Self.grip)
+        case .hands:
+            // No arm to say which hand is holding it, so the fist grips the phone's inner edge
+            // and the phone hangs outward from it, clear of the body, the fist half on the glass.
+            let outward = CGPoint(x: sign * cos(lean.radians), y: sign * sin(lean.radians))
+            centre = arm.handCentre + outward * (width / 2) + up * (height * Self.grip)
+        }
 
         var phone = context
         phone.translateBy(x: centre.x, y: centre.y)
@@ -316,10 +363,14 @@ private extension CGPoint {
 }
 
 #Preview("Poses") {
-    HStack(spacing: 0) {
-        ForEach(BuddyPose.allCases, id: \.self) { pose in
-            BuddyFigure(base: pose.rig, style: .line(.white))
-                .frame(width: 160, height: 160)
+    SwiftUI.Grid {
+        ForEach(BuddyBuild.allCases, id: \.self) { build in
+            GridRow {
+                ForEach(BuddyPose.allCases, id: \.self) { pose in
+                    BuddyFigure(base: pose.rig, style: .line(.white), build: build)
+                        .frame(width: 160, height: 160)
+                }
+            }
         }
     }
     .padding()

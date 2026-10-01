@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// The dancing Quokka: the mark with a body, holding a phone, dancing at random.
+/// The dancing Quokka: the mark and its square hands, holding a phone, dancing at random.
 ///
 /// Matthew's brief (2026-10-01): "dancing animations in the beginning … content creating,
-/// like a phone … square hands instead of circles". It lives in the design system rather than
-/// in onboarding so empty states and the share card can use it too.
+/// like a phone … square hands instead of circles", then "just a square and his hand, holding
+/// a phone". It lives in the design system rather than in onboarding so empty states and the
+/// share card can use it too.
 ///
 /// ```swift
 /// QuokkaBuddy(size: 220)                                  // filming, dancing
 /// QuokkaBuddy(size: 96, pose: .reading, dances: [])       // still
 /// QuokkaBuddy(size: 96, pose: .scrolling, dances: [.bounce])  // bobs while you pick
+/// QuokkaBuddy(size: 220, build: .limbs)                   // the B side of the A/B test
 /// ```
 ///
 /// The figure fills a square `size` on a side. Under Reduce Motion it holds its pose: no
@@ -19,15 +21,18 @@ public struct QuokkaBuddy: View {
     var pose: BuddyPose
     var dances: Set<BuddyMove>
     var style: QuokkaMark.Style
+    var build: BuddyBuild
 
     public init(size: CGFloat = 200,
                 pose: BuddyPose = .filming,
                 dances: Set<BuddyMove> = Set(BuddyMove.allCases),
-                style: QuokkaMark.Style = .line(Label.onSky)) {
+                style: QuokkaMark.Style = .line(Label.onSky),
+                build: BuddyBuild = .hands) {
         self.size = size
         self.pose = pose
         self.dances = dances
         self.style = style
+        self.build = build
     }
 
     /// The move in progress and when it started. Nil between moves, when nothing has to redraw.
@@ -48,7 +53,8 @@ public struct QuokkaBuddy: View {
             BuddyFigure(base: pose.rig,
                         offset: offset(at: context.date),
                         openness: shut ? 0.12 : 1,
-                        style: style)
+                        style: style,
+                        build: build)
         }
         .frame(width: size, height: size)
         .animation(Motion.respecting(.spring(response: 0.45, dampingFraction: 0.72)), value: pose)
@@ -130,10 +136,10 @@ public struct QuokkaBuddy: View {
     .background(SkyBackground().ignoresSafeArea())
 }
 
-#Preview("Line and ink") {
+#Preview("A and B") {
     HStack {
         QuokkaBuddy(size: 170)
-        QuokkaBuddy(size: 170, style: .ink)
+        QuokkaBuddy(size: 170, build: .limbs)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(SkyBackground().ignoresSafeArea())
