@@ -37,7 +37,7 @@ public enum BuddyMove: String, CaseIterable, Sendable {
 
     /// The pause between moves, uneven on purpose like the blink, so the loop never feels like
     /// a loop. The first move comes quickly: the dance is the first impression.
-    public static let gap: ClosedRange<Double> = 0.3...2.2
+    public static let gap: ClosedRange<Double> = 0.25...1.4
     public static let firstGap: ClosedRange<Double> = 0.2...0.6
 
     @MainActor
@@ -148,12 +148,14 @@ public enum BuddyMove: String, CaseIterable, Sendable {
     /// other way with the phone in the other hand, then a hop back.
     @MainActor
     private static let flipTimeline = KeyframeTimeline(initialValue: BuddyRig.zero) {
+        // Linear with an ease rather than cubic: a cubic through the hold overshoots past 1,
+        // and past 1 the square comes out wider than it is tall.
         KeyframeTrack(\.turn) {
-            CubicKeyframe(0, duration: 0.1)
-            CubicKeyframe(1, duration: 0.32)
-            CubicKeyframe(1, duration: 0.4)
-            CubicKeyframe(0, duration: 0.32)
-            CubicKeyframe(0, duration: 0.16)
+            LinearKeyframe(0, duration: 0.1)
+            LinearKeyframe(1, duration: 0.32, timingCurve: .easeInOut)
+            LinearKeyframe(1, duration: 0.4)
+            LinearKeyframe(0, duration: 0.32, timingCurve: .easeInOut)
+            LinearKeyframe(0, duration: 0.16)
         }
         KeyframeTrack(\.lift) {
             CubicKeyframe(0, duration: 0.1)

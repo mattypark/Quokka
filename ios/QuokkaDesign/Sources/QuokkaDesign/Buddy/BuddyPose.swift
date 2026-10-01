@@ -24,26 +24,26 @@ public enum BuddyPose: String, CaseIterable, Sendable {
             rig.lookX = 0.35
             rig.lookY = -0.7
         case .selfie:
-            rig.phoneShoulder = 118
-            rig.phoneElbow = 30
-            rig.phoneTilt = -28
-            rig.phoneTurn = 0.4
-            rig.tilt = 5
-            rig.lookX = 0.7
-            rig.lookY = -0.45
-        case .scrolling:
-            rig.phoneShoulder = 30
-            rig.phoneElbow = 55
-            rig.phoneTilt = -70
-            rig.phoneTurn = 1
-            rig.lookX = 0.85
-            rig.lookY = 0.35
-        case .reading:
-            rig.phoneShoulder = 18
-            rig.phoneElbow = 62
+            rig.phoneShoulder = 125
+            rig.phoneElbow = 15
             rig.phoneTilt = -60
+            rig.phoneTurn = 0.1
+            rig.tilt = 6
+            rig.lookX = 0.8
+            rig.lookY = -0.5
+        case .scrolling:
+            rig.phoneShoulder = 25
+            rig.phoneElbow = 120
+            rig.phoneTilt = -43
             rig.phoneTurn = 1
-            rig.lookX = 0.6
+            rig.lookX = 0.9
+            rig.lookY = 0.1
+        case .reading:
+            rig.phoneShoulder = 12
+            rig.phoneElbow = 88
+            rig.phoneTilt = -110
+            rig.phoneTurn = 1
+            rig.lookX = 0.8
             rig.lookY = 1
         }
         return rig

@@ -41,22 +41,26 @@ private struct BuddyDrawing {
 
     // The body's side as a share of the frame. Chosen so the phone held straight up, a jump
     // and the feet all fit inside a square frame without clipping.
-    static let bodyShare: CGFloat = 0.4
+    static let bodyShare: CGFloat = 0.39
     static let floorInset: CGFloat = 0.02
 
     static let strokeShare: CGFloat = 0.0627
     static let upperArm: CGFloat = 0.34
     static let forearm: CGFloat = 0.30
-    static let thigh: CGFloat = 0.30
-    static let shin: CGFloat = 0.28
+    static let thigh: CGFloat = 0.28
+    static let shin: CGFloat = 0.26
     /// About the eyes' diameter (13.3%), so the square hands rhyme with the round eyes.
     static let hand: CGFloat = 0.14
     static let foot: CGFloat = 0.15
     /// Shoulders sit below the smile, hips just in from the corners.
     static let shoulderDrop: CGFloat = 0.68
     static let hipInset: CGFloat = 0.27
-    static let phoneWidth: CGFloat = 0.27
-    static let phoneHeight: CGFloat = 0.45
+    static let phoneWidth: CGFloat = 0.29
+    static let phoneHeight: CGFloat = 0.58
+    /// Where the hand grips the phone, as a share of its height below the middle: low enough
+    /// that most of the phone shows above the fist, high enough that the square hand never
+    /// sits on the end like a plug.
+    static let grip: CGFloat = 0.26
     /// How far the eyes travel when the Quokka looks somewhere, as a share of the side.
     static let lookReach = CGSize(width: 0.045, height: 0.035)
 
@@ -153,8 +157,11 @@ private struct BuddyDrawing {
 
     private func arm(sign: CGFloat, shoulder: CGFloat, elbow: CGFloat,
                      bodyRect: CGRect, side: CGFloat, stroke: CGFloat) -> Arm {
-        let start = CGPoint(x: sign * (side / 2 - stroke / 2),
-                            y: bodyRect.minY + Self.shoulderDrop * side)
+        // A short stub from the outline straight out, mitred into the upper arm, so the arm
+        // grows out of the square instead of leaving a notch where a rotated cap meets it.
+        let anchor = CGPoint(x: sign * (side / 2 - stroke / 2),
+                             y: bodyRect.minY + Self.shoulderDrop * side)
+        let start = CGPoint(x: sign * (side / 2 + stroke / 2), y: anchor.y)
         let upper = direction(shoulder, sign: sign)
         let joint = start + upper * (Self.upperArm * side)
         let forearm = shoulder + elbow
@@ -162,7 +169,8 @@ private struct BuddyDrawing {
         let wrist = joint + lower * (Self.forearm * side)
 
         var path = Path()
-        path.move(to: start)
+        path.move(to: anchor)
+        path.addLine(to: start)
         path.addLine(to: joint)
         path.addLine(to: wrist)
         return Arm(path: path,
@@ -175,12 +183,14 @@ private struct BuddyDrawing {
     private func drawLeg(sign: CGFloat, hip: CGFloat, knee: CGFloat, bodyBottom: CGFloat,
                          side: CGFloat, stroke: CGFloat, ink: BuddyInk, limb: StrokeStyle,
                          in context: inout GraphicsContext) {
-        let start = CGPoint(x: sign * Self.hipInset * side, y: bodyBottom - stroke / 2)
+        let anchor = CGPoint(x: sign * Self.hipInset * side, y: bodyBottom - stroke / 2)
+        let start = CGPoint(x: anchor.x, y: bodyBottom + stroke / 2)
         let joint = start + direction(hip, sign: sign) * (Self.thigh * side)
         let ankle = joint + direction(hip - knee, sign: sign) * (Self.shin * side)
 
         var path = Path()
-        path.move(to: start)
+        path.move(to: anchor)
+        path.addLine(to: start)
         path.addLine(to: joint)
         path.addLine(to: ankle)
         context.stroke(path, with: .color(ink.limb), style: limb)
@@ -208,7 +218,7 @@ private struct BuddyDrawing {
         // Turning the phone narrows it, to a sliver side-on; it never vanishes.
         let facing = abs(1 - 2 * rig.phoneTurn)
         let width = Self.phoneWidth * side * max(facing, 0.14)
-        let centre = arm.handCentre + up * (height / 2 - Self.hand * side * 0.3)
+        let centre = arm.handCentre + up * (height * Self.grip)
 
         var phone = context
         phone.translateBy(x: centre.x, y: centre.y)
@@ -223,8 +233,8 @@ private struct BuddyDrawing {
         guard facing > 0.45 else { return }
         if rig.phoneTurn < 0.5 {
             // The back: one square lens in the top corner.
-            let lens = stroke * 1.5
-            phone.fill(square(at: CGPoint(x: body.minX + stroke * 2.1, y: body.minY + stroke * 2.1),
+            let lens = stroke * 2
+            phone.fill(square(at: CGPoint(x: body.minX + stroke * 2.4, y: body.minY + stroke * 2.4),
                               side: lens, angle: .zero),
                        with: .color(ink.limb))
         } else {

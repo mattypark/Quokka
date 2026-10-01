@@ -50,7 +50,7 @@ public struct BuddyStage: View {
         ("Still", nil, 0),
         ("Bounce", .bounce, 0.27),
         ("Arm pump", .armPump, 0.18),
-        ("Flip", .flip, 0.3),
+        ("Flip", .flip, 0.36),
     ]
 
     private func danceSheet(in size: CGSize) -> some View {
@@ -72,14 +72,14 @@ public struct BuddyStage: View {
         }
     }
 
-    /// Each move at a third, a half and three quarters of the way through.
+    /// Each move a quarter, a half and seven tenths of the way through.
     private func movesSheet(in size: CGSize) -> some View {
         let moves = BuddyMove.allCases
         let figure = min((size.width - 2 * Space.snug) / 3, size.height / CGFloat(moves.count) - 16)
         return VStack(spacing: 0) {
             ForEach(moves, id: \.self) { move in
                 HStack(spacing: Space.snug) {
-                    ForEach([0.3, 0.5, 0.75], id: \.self) { share in
+                    ForEach([0.25, 0.5, 0.7], id: \.self) { share in
                         frozen(move: move, at: move.duration * share, style: .line(Label.onSky), size: figure)
                     }
                 }
