@@ -86,6 +86,17 @@ To see onboarding, launch with no `quokkaTab` / `quokkaScreen` argument on a fre
 (`run.sh` uninstalls first). **The simulator runs only when Matthew says "test it."** Never pass
 `--keep`.
 
+**Matthew watches every test (2026-10-01).** Open DeviceHub
+(`/Applications/Xcode.app/Contents/Applications/DeviceHub.app`; Xcode 27 has no Simulator.app)
+before launching, so he can follow along at the Mac, **and** send him every screenshot as it is
+taken, because he is often driving the session from his phone. A test he could not see did not
+happen.
+
+The lane's device is **"Quokka Sim onboarding", an iPhone 16e** (the smallest screen), so
+`run.sh` with `QUOKKA_LANE=onboarding` reuses it. The dancing Quokka has a debug stage:
+`-quokkaBuddyStage dance|moves|poses|live` on a fresh install opens contact sheets instead of the
+welcome (frames frozen from the same keyframe timelines the live figure runs).
+
 ## Git, with three sessions in one working tree
 
 - Commit **only your own paths**: `git commit -m "…" -- <your files>`. Never `git add -A`,
