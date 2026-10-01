@@ -10,13 +10,20 @@ import SwiftUI
 ///
 /// `fillsBelow` takes the other side of the same edge -- from the wave to the bottom -- for
 /// whatever the sky is pouring down over.
+///
+/// `from: .leading` turns it on its side: the liquid pours in from the left and its edge is a
+/// wave running down the height -- a button filling as a link goes in.
 public struct LiquidLevel: Shape {
+    public enum Origin: Sendable { case top, leading }
+
     public var level: CGFloat
     public var fillsBelow: Bool
+    public var origin: Origin
 
-    public init(level: CGFloat, fillsBelow: Bool = false) {
+    public init(level: CGFloat, fillsBelow: Bool = false, from origin: Origin = .top) {
         self.level = level
         self.fillsBelow = fillsBelow
+        self.origin = origin
     }
 
     public var animatableData: CGFloat {
@@ -25,6 +32,7 @@ public struct LiquidLevel: Shape {
     }
 
     public func path(in rect: CGRect) -> Path {
+        if origin == .leading { return sideways(in: rect) }
         let clamped = min(max(level, 0), 1)
         // Overshoots the height a little so a full level leaves no sliver of wave showing.
         let base = (rect.height + 60) * clamped
@@ -44,6 +52,30 @@ public struct LiquidLevel: Shape {
             // Two harmonics, so the edge reads as water rather than as a sine curve.
             let wave = 0.72 * sin(angle) + 0.28 * sin(angle * 2.3 + 1.1)
             path.addLine(to: CGPoint(x: x, y: rect.minY + base - 30 + amplitude * wave))
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    /// The same liquid poured from the left. The wave is scaled to the height rather than the
+    /// width, so on a 52pt pill it wobbles like a meniscus instead of swallowing the label.
+    private func sideways(in rect: CGRect) -> Path {
+        let clamped = min(max(level, 0), 1)
+        let base = (rect.width + 60) * clamped
+        let amplitude = min(rect.height * 0.25, 14) * sin(.pi * clamped)
+        let phase = clamped * .pi * 3
+        let wavelength = rect.height * 1.6
+
+        let anchor = fillsBelow ? rect.maxX : rect.minX
+        var path = Path()
+        path.move(to: CGPoint(x: anchor, y: rect.minY))
+        path.addLine(to: CGPoint(x: anchor, y: rect.maxY))
+        let steps = 40
+        for step in stride(from: steps, through: 0, by: -1) {
+            let y = rect.minY + rect.height * CGFloat(step) / CGFloat(steps)
+            let angle = 2 * .pi * (y - rect.minY) / wavelength + phase
+            let wave = 0.72 * sin(angle) + 0.28 * sin(angle * 2.3 + 1.1)
+            path.addLine(to: CGPoint(x: rect.minX + base - 30 + amplitude * wave, y: y))
         }
         path.closeSubpath()
         return path

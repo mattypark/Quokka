@@ -17,6 +17,14 @@ public enum Motion {
     /// Press feedback on a card.
     public static let press = Animation.easeOut(duration: 0.12)
 
+    /// Liquid pouring into a button: slow to gather, then quick, then settling -- the sky's
+    /// own curve, on a shorter clock.
+    public static let pour = Animation.timingCurve(0.6, 0.02, 0.3, 1, duration: pourDuration)
+    public static let pourDuration: Double = 0.7
+    /// The last of it going in once the work is done, and draining back out after.
+    public static let topUp = Animation.easeOut(duration: 0.18)
+    public static let drain = Animation.easeIn(duration: 0.35)
+
     public static let pressedScale: CGFloat = 0.97
     public static let enterScale: CGFloat = 0.98
 

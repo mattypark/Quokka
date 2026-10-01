@@ -102,6 +102,40 @@ struct FilledPill: View {
     }
 }
 
+/// The full-width blue pill, filling with liquid from the left while it works.
+///
+/// Empty, it is the pale sky tint with a blue label. As `level` rises the blue pours in from
+/// the left behind a wave, and the label turns white exactly where the liquid has reached it,
+/// so the word itself looks submerged. Animate `level`, never swap the view.
+struct LiquidPill: View {
+    let title: String
+    var icon: String?
+    /// 0 empty, 1 full.
+    var level: CGFloat
+
+    var body: some View {
+        let label = HStack(spacing: Space.snug) {
+            if let icon {
+                Image(systemName: icon).font(.system(size: 15, weight: .semibold))
+            }
+            Text(title).font(Type.control)
+        }
+
+        ZStack {
+            Capsule().fill(Sky.tint)
+            label.foregroundStyle(Sky.accent)
+            ZStack {
+                Capsule().fill(Sky.accent)
+                label.foregroundStyle(Label.onSky)
+            }
+            .mask(LiquidLevel(level: level, from: .leading))
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Control.pillHeight)
+        .contentShape(Capsule())
+    }
+}
+
 /// A small white pill with a hairline -- "Open", "Copy ask".
 struct OutlinePill: View {
     let title: String
