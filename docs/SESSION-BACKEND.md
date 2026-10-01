@@ -116,7 +116,8 @@ configuration and reading feedback only.
 ## Running tests
 
 ```sh
-cd ios/QuokkaDesign && swift test     # 114 tests, no simulator needed
+cd ios/QuokkaDesign && swift test     # 177 tests, no simulator needed
+cd backend/worker && npm test         # the worker, offline: Node's own runner, no installs
 curl https://quokka.matthew-parkk0.workers.dev/config   # the live worker
 scripts/transcribe-e2e.sh <link>      # the ladder end to end (only when told to test)
 ```

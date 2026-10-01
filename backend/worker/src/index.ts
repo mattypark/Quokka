@@ -9,7 +9,7 @@
  * and routing through one endpoint makes swapping providers a deploy rather than a release.
  */
 
-import { CURRENT, type ResolverConfig } from "./config";
+import { CURRENT, type ResolverConfig } from "./config.ts";
 
 export interface Env {
   /** Hosted transcript provider. Absent disables rung 3 at the endpoint as well as in config. */
