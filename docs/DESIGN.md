@@ -31,9 +31,13 @@ Rules for the pass:
   a bar. On plain paper use solid white.
 - **Contrast is measured on the worst background behind the glass**, not on average. Transcripts,
   evidence and anything else read closely stay on solid surfaces.
-- **Tokens first:** a `Glass` namespace in `QuokkaDesign` (`Glass.clear`, `Glass.ink`,
-  `Glass.card`, and the radii), and glass versions of the controls in `Components/Chrome.swift`.
-  No view calls `.glassEffect` directly.
+- **Tokens first:** `QuokkaDesign/GlassTokens.swift` extends SwiftUI's own `Glass` (a type of
+  our own by that name would make `Glass` ambiguous everywhere): `.smoke` (black glass, dark
+  material + 0.7 black), `.frost` (white glass, 0.7 white) and `.sky` (clear glass on the sky,
+  `.clear` deepened toward `Sky.top`). Tints in `GlassTint`, set from measured contrast: white
+  on sky glass 5.5:1, ink on frost 19:1, resting tab labels 5.2:1. Glass versions of the
+  controls live in `Components/Chrome.swift` (`GlassPill`, `CircleGlyph(onSky:)`, `GlassGroup`,
+  `.glassCard()`). No view calls `.glassEffect` directly.
 - Load the ECC `liquid-glass-design` skill before writing any of it.
 - Show Matthew **Home + the tab bar** in glass before rolling it across every screen.
 
@@ -110,7 +114,7 @@ collides. Body is 16 regular; section labels are 12 semibold, uppercase, tracked
 | **Library** | Bold title, search pill with a colour wheel, platform chips, the masonry grid |
 | **Studio** | Playlists, Ideas (the planner and script editor), Creators |
 | **Breakdown** (a video) | Hero card; tabs **Breakdown** (what worked: ring + seven checks with evidence; hook with timing and *Use this hook*; pace; beats; ending), **Transcript** (timed lines, search, share), **Save** (playlists, more from the creator) |
-| **Tab bar** | A black capsule floating on the page; the open tab white with a sky dot |
+| **Tab bar** | Smoked glass floating over the page; icon and word per tab, the open one on a white highlight that slides |
 | **Onboarding** | Being rebuilt (2026-10-01, `docs/SESSION-ONBOARDING.md`): the dancing Quokka with a phone, connect Instagram / TikTok, save anyone's video, a breakdown filling in live, automatic feedback, the Mind's first bet |
 
 ## What stayed from the Cosmos pass
