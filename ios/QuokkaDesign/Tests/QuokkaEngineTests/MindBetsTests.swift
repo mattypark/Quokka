@@ -149,6 +149,15 @@ struct MindBetsTests {
         #expect(MindBets.propose(recentSaves: tiktokHeavy, recentHooks: [], record: [lost, withdrawn], isEarly: false).isEmpty)
     }
 
+    @Test("A claim the person withdrew is never proposed again, though another area still is")
+    func withdrawnClaimStaysWithdrawn() {
+        let refused = Bet(claim: "c", evidence: [], settlement: .nextSave, prediction: .savesFrom(.tiktok),
+                          status: .withdrawn, madeAt: t0, settledAt: t0)
+        let hooks: [Set<Breakdown.HookKind>] = [[.question], [.question], [.question]]
+        let bets = MindBets.propose(recentSaves: tiktokHeavy, recentHooks: hooks, record: [refused], isEarly: false)
+        #expect(bets.map(\.prediction) == [.opensWith(.question)])
+    }
+
     @Test("A stored bet keeps its prediction")
     func predictionRoundTrip() throws {
         let bet = Bet(claim: "c", evidence: [], settlement: .nextSave, prediction: .opensWith(.story), madeAt: t0)

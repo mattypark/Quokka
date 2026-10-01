@@ -62,7 +62,7 @@ public struct Bet: Identifiable, Codable, Sendable, Equatable {
 
     /// What the deciding save has to be for the bet to win. Nil for a `within` bet, where the
     /// event happening is the whole claim.
-    public enum Prediction: Codable, Sendable, Equatable {
+    public enum Prediction: Codable, Sendable, Hashable {
         case savesFrom(Platform)
         case savesCreator(String)
         case opensWith(Breakdown.HookKind)

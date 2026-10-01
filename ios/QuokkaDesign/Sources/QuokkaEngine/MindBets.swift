@@ -138,10 +138,12 @@ public enum MindBets {
         var room = limit - open.count
         guard room > 0 else { return [] }
         let busy = Set(open.map(\.area))
+        // "Not me" is the person overruling a count. The same claim is never made to them again.
+        let refused = Set(record.filter { $0.status == .withdrawn }.compactMap(\.prediction))
 
         var out: [Bet] = []
         for candidate in candidates(recentSaves: recentSaves, recentHooks: recentHooks, record: record, now: now)
-        where room > 0 && !busy.contains(candidate.area) {
+        where room > 0 && !busy.contains(candidate.area) && !(candidate.prediction.map(refused.contains) ?? false) {
             out.append(candidate)
             room -= 1
         }
