@@ -68,8 +68,9 @@ public struct QuokkaMark: View {
 }
 
 /// Both eyes, as one shape so they blink together. Closing squashes each circle to a sliver
-/// about its own centre line.
-private struct MarkEyes: Shape {
+/// about its own centre line. Internal rather than private so the dancing Quokka in `Buddy/`
+/// draws the same face from the same proportions instead of a copy that drifts.
+struct MarkEyes: Shape {
     /// 1 is open, near 0 is shut. Animatable, so a blink is a squash rather than a cut.
     var openness: CGFloat
 
@@ -95,7 +96,7 @@ private struct MarkEyes: Shape {
 }
 
 /// The smile: a quadratic arc whose centre line dips from 59.6% to 61.9% down.
-private struct MarkSmile: Shape {
+struct MarkSmile: Shape {
     func path(in rect: CGRect) -> Path {
         let side = min(rect.width, rect.height)
         var path = Path()
