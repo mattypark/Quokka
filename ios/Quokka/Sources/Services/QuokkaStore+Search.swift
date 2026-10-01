@@ -160,8 +160,8 @@ extension QuokkaStore {
         }
     }
 
-    /// Whether a transcript is queued and still has attempts left. Answers the one question
-    /// `TranscriptReading.isTranscribing` needs -- see BACKEND-ASKS section 7.
+    /// Whether a transcript is queued and still has attempts left -- what a video's page shows
+    /// as "working on it" rather than "no transcript".
     func isTranscriptQueued(itemID: Int64) throws -> Bool {
         try dbPool.read { db in
             try Bool.fetchOne(
