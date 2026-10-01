@@ -4,9 +4,11 @@ import QuokkaDesign
 /// Adding by link: one post, or a whole board or channel.
 ///
 /// A field, the system Paste button -- which reads the clipboard without the "Allow Paste"
-/// prompt, because the tap itself is the permission -- and one blue Add. Under it, what each
-/// kind of link does, so pasting a Pinterest board and getting twenty-five pictures is
-/// something a person knows they can do rather than something they stumble on.
+/// prompt, because the tap itself is the permission -- and one Add that fills with liquid from
+/// left to right as the link goes in. Pasting a link into the empty field adds it on its own;
+/// typing one waits for Add. Under it, what each kind of link does, so pasting a Pinterest board
+/// and getting twenty-five pictures is something a person knows they can do rather than
+/// something they stumble on.
 struct AddLinkSheet: View {
     @Environment(AppState.self) private var state
     @Environment(\.dismiss) private var dismiss
@@ -15,7 +17,17 @@ struct AddLinkSheet: View {
     @State private var text = ""
     @State private var working = false
     @State private var result: AppState.AddLinkResult?
+    /// How full Add is, 0 to 1.
+    @State private var level: CGFloat = 0
+    /// The beat with Add full and saying so, before it drains for the next link.
+    @State private var landed: String?
     @FocusState private var focused: Bool
+
+    /// Where the pour waits if the save is still going when it gets there: nearly full, so
+    /// the last of it going in is the save landing.
+    private static let pouredWhileWorking: CGFloat = 0.9
+    /// How long Add stays full and says what happened.
+    private static let landedPause = Duration.milliseconds(1_100)
 
     var body: some View {
         NavigationStack {
@@ -38,6 +50,9 @@ struct AddLinkSheet: View {
                                 .focused($focused)
                                 .submitLabel(.go)
                                 .onSubmit(add)
+                                .onChange(of: text) { old, new in
+                                    if Self.isPaste(from: old, to: new) { add() }
+                                }
                             PasteButton(payloadType: String.self) { strings in
                                 guard let first = strings.first else { return }
                                 Task { @MainActor in
@@ -56,11 +71,11 @@ struct AddLinkSheet: View {
                         .overlay(Capsule().stroke(Surface.hairline, lineWidth: Stroke.thin))
 
                         Button(action: add) {
-                            FilledPill(title: working ? "Adding…" : "Add", icon: working ? nil : "plus")
+                            LiquidPill(title: addTitle, icon: addIcon, level: level)
                         }
                         .buttonStyle(PressStyle())
-                        .disabled(working || text.trimmingCharacters(in: .whitespaces).isEmpty)
-                        .opacity(text.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
+                        .disabled(working || landed != nil || isEmpty)
+                        .opacity(isEmpty && !working && landed == nil ? 0.5 : 1)
 
                         if let result { outcome(result) }
                     }
@@ -130,6 +145,17 @@ struct AddLinkSheet: View {
         .tint(Label.primary)
         .presentationDetents([.large])
         .onAppear { focused = true }
+        .task { await pasteForScreenshot() }
+    }
+
+    /// Lands a link in the field the way a paste does, so a screenshot run can record the pour
+    /// through the real path. DEBUG-only; `-quokkaPasteLink <url>`.
+    private func pasteForScreenshot() async {
+        #if DEBUG
+        guard let link = UserDefaults.standard.string(forKey: "quokkaPasteLink") else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        text = link
+        #endif
     }
 
     private func kind(_ icon: String, _ title: String, _ detail: String) -> some View {
@@ -178,24 +204,66 @@ struct AddLinkSheet: View {
         .transition(.opacity)
     }
 
+    private var isEmpty: Bool { text.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    private var addTitle: String { landed ?? (working ? "Adding…" : "Add") }
+
+    private var addIcon: String? {
+        if landed != nil { return "checkmark" }
+        return working ? nil : "plus"
+    }
+
+    /// A link landing in an empty field all at once is a paste. Typing arrives a character at a
+    /// time, and a keyboard suggestion like ".com" only ever lands on text already there, so
+    /// neither sets it off.
+    static func isPaste(from old: String, to new: String) -> Bool {
+        guard old.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        let pasted = new.trimmingCharacters(in: .whitespacesAndNewlines)
+        return pasted.count >= 8 && pasted.contains(".") && !pasted.contains(" ")
+    }
+
+    /// Pours Add full while the link goes in, then says what happened and drains it.
+    ///
+    /// The pour runs its whole course even when the save is instant, so it always reads as
+    /// liquid rather than a flash. Under Reduce Motion every level change is a cut.
     private func add() {
         let raw = text
-        guard !raw.trimmingCharacters(in: .whitespaces).isEmpty, !working else { return }
+        guard !raw.trimmingCharacters(in: .whitespaces).isEmpty, !working, landed == nil else { return }
         working = true
         focused = false
+        withAnimation(Motion.respecting(.easeOut(duration: 0.2))) { result = nil }
+        Haptics.shared.tick()
+        withAnimation(Motion.respecting(Motion.pour)) { level = Self.pouredWhileWorking }
+
         Task {
+            let started = ContinuousClock.now
             let outcome = await state.addLink(raw)
-            withAnimation(Motion.respecting(.easeOut(duration: 0.2))) { result = outcome }
-            working = false
+            if !Motion.reduced {
+                let pour = Duration.milliseconds(Int(Motion.pourDuration * 1_000))
+                let left = pour - (ContinuousClock.now - started)
+                if left > .zero { try? await Task.sleep(for: left) }
+            }
+
             switch outcome {
-            case .saved, .collection:
-                Haptics.shared.saved()
-                text = ""
-            case .alreadySaved:
-                Haptics.shared.tick()
+            case .saved, .collection, .alreadySaved:
+                withAnimation(Motion.respecting(Motion.topUp)) { level = 1 }
+                if case .alreadySaved = outcome {
+                    Haptics.shared.tick()
+                    landed = "Already saved"
+                } else {
+                    Haptics.shared.saved()
+                    landed = "Added"
+                    text = ""
+                }
             case .notALink, .failed:
                 Haptics.shared.rejected()
             }
+            withAnimation(Motion.respecting(.easeOut(duration: 0.2))) { result = outcome }
+            working = false
+
+            if landed != nil { try? await Task.sleep(for: Self.landedPause) }
+            withAnimation(Motion.respecting(Motion.drain)) { level = 0 }
+            landed = nil
         }
     }
 }

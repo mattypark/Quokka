@@ -260,9 +260,15 @@ struct HomeView: View {
         waiting = state.untranscribedVideos(limit: 20)
     }
 
-    /// Pushes straight into a breakdown, for screenshot runs. DEBUG-only so it cannot ship.
+    /// Pushes straight into a breakdown, or opens Add a link (`-quokkaSheet addLink`), for
+    /// screenshot runs. DEBUG-only so it cannot ship.
     private func openForScreenshot() async {
         #if DEBUG
+        if UserDefaults.standard.string(forKey: "quokkaSheet") == "addLink" {
+            try? await Task.sleep(for: .milliseconds(600))
+            addingLink = true
+            return
+        }
         guard UserDefaults.standard.string(forKey: "quokkaScreen") == "item", path.isEmpty else { return }
         // Waits a beat for the sample transcripts to be planted on first launch.
         try? await Task.sleep(for: .milliseconds(600))
